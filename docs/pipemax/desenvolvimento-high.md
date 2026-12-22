@@ -8,8 +8,9 @@ Reunião: 07/01/2027. Base verificada: main do fork, commit 144dcb4.
 - Todos os integrantes autorizados da agência têm acesso completo ao portal.
 - Agência cria e gerencia perfis, planos e funcionalidades.
 - Portal reúne clientes ativos, expirados e em teste.
-- Retirar prospecção e agenda (calendário/agendamentos). Preservar tarefas e lembretes de follow-up.
-- Sugestões ainda não aprovadas: campanhas de disparo em massa, telefonia, propostas comerciais e financeiro interno do cliente. A cobrança das assinaturas do PipeMax é uma função separada, necessária à agência.
+- Retirar prospecção, agenda (calendário/agendamentos), telefonia, propostas comerciais e financeiro interno do cliente (lista confirmada pelo Ian).
+- Manter campanhas de disparo em massa, tarefas e lembretes de follow-up.
+- A cobrança das assinaturas do PipeMax é separada do financeiro do cliente e deve continuar disponível para a agência.
 - Preservar paginação dos PDFs: mudar somente identidade visual.
 
 ## Incremento em desenvolvimento
@@ -34,7 +35,7 @@ Ainda faltam: expor estados comerciais (teste/expirado) a partir de `cobranca_as
 
 Agenda: retirada confirmada pelo Ian. Mapear calendário, agendamentos, sincronizações externas, ferramentas de marcação e notificações antes de desabilitar. Preservar `crm_tasks` e seus prazos, que sustentam o follow-up do Supervisor. A remoção ainda não foi implementada neste incremento.
 
-Prospecção possui menu, tela, API, ferramentas de IA e cron (`docker/scheduler/entrypoint.sh`). A remoção deve cobrir todas essas portas e encerrar campanhas pendentes, preservando histórico. Esconder o link sozinho não cumpre o pedido. Fazer como política da distribuição, com regressão para impedir que atualização upstream reative o recurso. Recursos adicionais: não remover sem lista confirmada.
+Prospecção possui menu, tela, API, ferramentas de IA e cron (`docker/scheduler/entrypoint.sh`). A remoção deve cobrir todas essas portas e encerrar campanhas pendentes, preservando histórico. Esconder o link sozinho não cumpre o pedido. Fazer como política da distribuição, com regressão para impedir que atualização upstream reative o recurso. Telefonia, propostas e financeiro interno: retirada também confirmada pelo Ian. Mapear módulos, telas, APIs, ferramentas e consumidores automáticos antes de bloquear. Cobrança de assinaturas do PipeMax continua na gestão da agência. Todas essas remoções ainda estão pendentes de implementação e homologação.
 
 ### Estabilidade da demonstração
 

@@ -26,7 +26,7 @@ import { lerConfig } from "@/lib/supervisor/config";
 import { geraDiagnostico, interpretarComModelo, redigirComModelo } from "@/lib/supervisor/diagnostico";
 import { analisarComModelo, rodadaDoSupervisor } from "@/lib/supervisor/observador";
 import { retomaAcoesInterrompidas } from "@/lib/supervisor/retomada";
-import { periodoDoProximoDiagnostico } from "@/lib/supervisor/recorrencia";
+import { comTravaDoDiagnostico, periodoDoProximoDiagnostico } from "@/lib/supervisor/recorrencia";
 import { getSupervisorPool } from "@/lib/supervisor/pool";
 
 export const dynamic = "force-dynamic";
@@ -63,10 +63,15 @@ async function handle(req: NextRequest): Promise<Response> {
       const config = lerConfig(o.config);
       if (config.relatorio_recorrente === "desligado") continue;
       try {
-        const periodo = await periodoDoProximoDiagnostico(admin, o.organization_id, config.relatorio_recorrente, new Date());
-        if (!periodo) continue;
-        await geraDiagnostico({ admin, interpretar: interpretarComModelo, redigir: redigirComModelo }, o.organization_id, config, periodo, {}, { requestedBy: null, recurring: true });
-        relatorios += 1;
+        // A decisão "está vencido?" é tomada DENTRO da trava: quem chega depois de
+        // uma geração terminada já enxerga o relatório novo e não repete.
+        const gerado = await comTravaDoDiagnostico(getSupervisorPool(), o.organization_id, async () => {
+          const periodo = await periodoDoProximoDiagnostico(admin, o.organization_id, config.relatorio_recorrente, new Date());
+          if (!periodo) return false;
+          await geraDiagnostico({ admin, interpretar: interpretarComModelo, redigir: redigirComModelo }, o.organization_id, config, periodo, {}, { requestedBy: null, recurring: true });
+          return true;
+        });
+        if (gerado) relatorios += 1;
       } catch (err) {
         logger.error("[supervisor-comercial.cron] relatório recorrente falhou", {
           organization_id: o.organization_id,

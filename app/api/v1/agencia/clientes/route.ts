@@ -10,7 +10,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ok, fail } from "@/lib/api/wrappers";
 
 const querySchema = z
-  .object({ pagina: z.coerce.number().int().min(1).max(10000).default(1) })
+  .object({
+    pagina: z.coerce.number().int().min(1).max(10000).default(1),
+    busca: z.string().trim().max(120).default(""),
+    status: z.enum(["active", "suspended", "redacted"]).optional(),
+  })
   .strict();
 export async function GET(req: NextRequest) {
   const requestId = randomUUID();
@@ -21,48 +25,32 @@ export async function GET(req: NextRequest) {
   const auth = await requireAgencia(requestId);
   if (!auth.ok) return auth.response;
   const inicio = (input.data.pagina - 1) * 30;
-  // RLS e predicado explícito: nunca se devolvem vínculos de outras agências.
-  const [vinculos, configuracao] = await Promise.all([
-    auth.db
-      .from("agencia_clientes")
-      .select("organization_id, created_at", { count: "exact" })
-      .eq("agencia_id", auth.org.orgId)
-      .order("created_at", { ascending: false })
-      .order("organization_id")
-      .range(inicio, inicio + 29),
-    auth.db
-      .from("agencia_configuracoes")
-      .select("limite_clientes")
-      .eq("organization_id", auth.org.orgId)
-      .single(),
+  // A relação direta da agência é o escopo autorizado, confirmado pelo guard.
+  // O filtro fica no banco: busca e paginação alcançam toda a carteira.
+  let consulta = createAdminClient()
+    .from("organizations")
+    .select("id, display_name, slug, status, agencia_clientes!inner(agencia_id)", { count: "exact" })
+    .eq("agencia_clientes.agencia_id", auth.org.orgId)
+    .order("display_name")
+    .order("id")
+    .range(inicio, inicio + 29);
+  if (input.data.busca) consulta = consulta.ilike("display_name", `%${input.data.busca.replace(/[\\%_]/g, "\\$&")}%`);
+  if (input.data.status) consulta = consulta.eq("status", input.data.status);
+  const [clientes, vinculos, configuracao] = await Promise.all([
+    consulta,
+    auth.db.from("agencia_clientes").select("organization_id", { count: "exact", head: true }).eq("agencia_id", auth.org.orgId),
+    auth.db.from("agencia_configuracoes").select("limite_clientes").eq("organization_id", auth.org.orgId).single(),
   ]);
-  if (vinculos.error || configuracao.error)
-    return fail("upstream_unavailable", "Não foi possível carregar os clientes.", 503, {
-      requestId,
-    });
-  const ids = (vinculos.data ?? []).map((v) => v.organization_id);
-  // Os ids vêm exclusivamente da leitura RLS acima, nunca do pedido.
-  const orgs = ids.length
-    ? await createAdminClient()
-        .from("organizations")
-        .select("id, display_name, slug, status")
-        .in("id", ids)
-    : { data: [], error: null };
-  if (orgs.error)
-    return fail("upstream_unavailable", "Não foi possível carregar os clientes.", 503, {
-      requestId,
-    });
-  const porId = new Map((orgs.data ?? []).map((org) => [org.id, org]));
-  return ok(
-    {
-      clientes: ids.map((id) => porId.get(id)).filter(Boolean),
-      utilizadas: vinculos.count ?? 0,
-      limite_clientes: configuracao.data.limite_clientes,
-      pagina: input.data.pagina,
-      tem_mais: (vinculos.count ?? 0) > inicio + 30,
-    },
-    { requestId },
-  );
+  if (clientes.error || vinculos.error || configuracao.error)
+    return fail("upstream_unavailable", "Não foi possível carregar os clientes.", 503, { requestId });
+  return ok({
+    clientes: (clientes.data ?? []).map(({ id, display_name, slug, status }) => ({ id, display_name, slug, status })),
+    utilizadas: vinculos.count ?? 0,
+    limite_clientes: configuracao.data.limite_clientes,
+    total_filtrado: clientes.count ?? 0,
+    pagina: input.data.pagina,
+    tem_mais: (clientes.count ?? 0) > inicio + 30,
+  }, { requestId });
 }
 
 export async function POST(req: NextRequest) {

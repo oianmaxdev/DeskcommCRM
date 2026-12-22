@@ -13,6 +13,7 @@ import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 import { z } from "zod";
 
+import { marcaDaSaida } from "@/lib/branding/saida";
 import { fail } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -55,6 +56,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
   const gravados = r.metrics?.rotulos_dos_criterios ?? {};
   try {
     const pdf = await renderizaDiagnosticoEmPdf(r, {
+      marca: await marcaDaSaida(null),
       modo: q.data.modo,
       anonimo: q.data.anonimo === "1",
       organizacao: r.diagnosis?.contexto?.organizacao ?? o?.display_name ?? authz.org.name,

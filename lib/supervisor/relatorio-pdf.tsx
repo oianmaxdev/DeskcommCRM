@@ -15,8 +15,9 @@
  * silêncio no @react-pdf (ver o cabeçalho de lib/lgpd/pdf-renderer.tsx).
  * O arquivo não é armazenado: sai do banco para o download e some.
  */
-import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import React from "react";
+import type { MarcaDeSaida } from "@/lib/branding/saida";
 
 import { ROTULO_DO_PROBLEMA } from "./metricas";
 import {
@@ -39,11 +40,13 @@ export interface OpcoesDoPdf {
   fuso: string | null;
   rotuloDoCriterio: (id: string) => string;
   geradoEm: Date;
+  /** Marca única da instalação; não altera as medidas ou quebras do documento. */
+  marca?: Pick<MarcaDeSaida, "nome" | "accent" | "logoUrl">;
 }
 
 const COR = { tinta: "#1f2933", suave: "#5b6770", linha: "#d9dee3", fundo: "#f4f6f8", marca: "#2f5d50", cliente: "#eef1f4", vendedor: "#e3efe9", alerta: "#8a5a00", bom: "#2f6b3f" };
 
-const s = StyleSheet.create({
+const estilos = (corDaMarca: string = COR.marca) => StyleSheet.create({
   page: { paddingTop: 64, paddingBottom: 52, paddingHorizontal: 44, fontSize: 10, color: COR.tinta, fontFamily: "Helvetica", lineHeight: 1.45 },
   cabecalho: { position: "absolute", top: 24, left: 44, right: 44, flexDirection: "row", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: COR.linha, paddingBottom: 6, fontSize: 8, color: COR.suave },
   // `top` e não `bottom`: neste layout o elemento fixo ancorado por `bottom` não
@@ -51,7 +54,7 @@ const s = StyleSheet.create({
   rodape: { position: "absolute", top: 808, left: 44, right: 44, textAlign: "center", fontSize: 8, color: COR.suave },
   capaTitulo: { fontSize: 22, fontFamily: "Helvetica-Bold", lineHeight: 1.2, marginBottom: 8 },
   capaSub: { fontSize: 12, color: COR.suave, marginBottom: 16 },
-  h1: { fontSize: 14, fontFamily: "Helvetica-Bold", marginTop: 16, marginBottom: 6, color: COR.marca },
+  h1: { fontSize: 14, fontFamily: "Helvetica-Bold", marginTop: 16, marginBottom: 6, color: corDaMarca },
   h2: { fontSize: 11, fontFamily: "Helvetica-Bold", marginTop: 10, marginBottom: 3 },
   p: { marginBottom: 5 },
   suave: { color: COR.suave },
@@ -64,12 +67,14 @@ const s = StyleSheet.create({
   itemTexto: { flex: 1 },
   balao: { borderRadius: 6, padding: 6, marginBottom: 4, maxWidth: "82%" },
   balaoMeta: { fontSize: 7.5, color: COR.suave, marginBottom: 1 },
-  sugestao: { borderLeftWidth: 3, borderLeftColor: COR.marca, backgroundColor: COR.fundo, padding: 7, marginBottom: 5 },
-  sugestaoRotulo: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: COR.marca, marginBottom: 2 },
+  sugestao: { borderLeftWidth: 3, borderLeftColor: corDaMarca, backgroundColor: COR.fundo, padding: 7, marginBottom: 5 },
+  sugestaoRotulo: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: corDaMarca, marginBottom: 2 },
   recorrencia: { backgroundColor: "#fff6e0", borderRadius: 4, padding: 7, marginTop: 4, color: COR.alerta, fontFamily: "Helvetica-Bold" },
   aviso: { backgroundColor: "#fdecea", borderLeftWidth: 3, borderLeftColor: "#b3261e", padding: 8, marginBottom: 6, color: "#5f1410" },
   casoTitulo: { fontSize: 13, fontFamily: "Helvetica-Bold", marginBottom: 2 },
 });
+
+const s = estilos();
 
 /**
  * As fontes padrão do PDF só têm Latin-1: emoji e seta viram quadrado ou somem.
@@ -109,7 +114,8 @@ function Lista({ itens, marcador = "•" }: { itens: string[]; marcador?: string
   );
 }
 
-function Caso({ caso, n, titulo, fuso }: { caso: CasoDoRelatorio; n: number; titulo: string; fuso: string | null }) {
+function Caso({ caso, n, titulo, fuso, corDaMarca }: { caso: CasoDoRelatorio; n: number; titulo: string; fuso: string | null; corDaMarca?: string }) {
+  const s = estilos(corDaMarca);
   return (
     <View break={n > 1}>
       <Text style={[s.suave, { fontSize: 8 }]}>
@@ -212,6 +218,7 @@ function Caso({ caso, n, titulo, fuso }: { caso: CasoDoRelatorio; n: number; tit
 }
 
 export function DocumentoDoDiagnostico({ r, o }: { r: RelatorioGravado; o: OpcoesDoPdf }) {
+  const s = estilos(o.marca?.accent);
   const d = limparDiagnostico(r.diagnosis ?? {});
   const ag = r.metrics?.agregado;
   const falhas = falhasPorCategoria(r);
@@ -221,6 +228,12 @@ export function DocumentoDoDiagnostico({ r, o }: { r: RelatorioGravado; o: Opcoe
   return (
     <Document title={`Diagnóstico comercial — ${o.organizacao}`} author={o.organizacao} subject={`Período ${periodo}`}>
       <Page size="A4" style={s.page}>
+        {o.marca ? (
+          <View fixed style={{ position: "absolute", top: 6, left: 44, height: 16, width: 150, flexDirection: "row", alignItems: "center" }}>
+            {o.marca.logoUrl ? <Image src={o.marca.logoUrl} style={{ width: 72, height: 16, objectFit: "contain", objectPositionX: "left" }} /> : null}
+            <Text style={{ fontSize: 8, color: o.marca.accent, fontFamily: "Helvetica-Bold", marginLeft: o.marca.logoUrl ? 6 : 0 }}>{T(o.marca.nome)}</Text>
+          </View>
+        ) : null}
         <View style={s.cabecalho} fixed>
           <Text>{T(o.organizacao)} · Diagnóstico comercial</Text>
           <Text>{periodo}</Text>
@@ -354,7 +367,7 @@ export function DocumentoDoDiagnostico({ r, o }: { r: RelatorioGravado; o: Opcoe
               mensagens exibidas são trechos reais das conversas; as sugestões de abordagem são exemplos e não foram enviadas.
             </Text>
             {casos.map((c, i) => (
-              <Caso key={c.conversation_id} caso={c} n={i + 1} titulo={o.anonimo ? `Atendimento ${i + 1}` : c.titulo} fuso={o.fuso} />
+              <Caso key={c.conversation_id} caso={c} n={i + 1} titulo={o.anonimo ? `Atendimento ${i + 1}` : c.titulo} fuso={o.fuso} corDaMarca={o.marca?.accent} />
             ))}
           </View>
         ) : null}

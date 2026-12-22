@@ -23,9 +23,10 @@ import { idsDeOrgsParadas } from "@/lib/organizacao/operante";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { lerConfig } from "@/lib/supervisor/config";
-import { geraDiagnostico, interpretarComModelo, recorrenteVencido, redigirComModelo } from "@/lib/supervisor/diagnostico";
+import { geraDiagnostico, interpretarComModelo, redigirComModelo } from "@/lib/supervisor/diagnostico";
 import { analisarComModelo, rodadaDoSupervisor } from "@/lib/supervisor/observador";
 import { retomaAcoesInterrompidas } from "@/lib/supervisor/retomada";
+import { periodoDoProximoDiagnostico } from "@/lib/supervisor/recorrencia";
 import { getSupervisorPool } from "@/lib/supervisor/pool";
 
 export const dynamic = "force-dynamic";
@@ -61,17 +62,9 @@ async function handle(req: NextRequest): Promise<Response> {
       if (paradas.has(o.organization_id)) continue;
       const config = lerConfig(o.config);
       if (config.relatorio_recorrente === "desligado") continue;
-      const { data: ultimo } = await admin
-        .from("supervisor_reports")
-        .select("created_at")
-        .eq("organization_id", o.organization_id)
-        .eq("recurring", true)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      const periodo = recorrenteVencido(config.relatorio_recorrente, (ultimo as { created_at: string } | null)?.created_at ?? null, new Date());
-      if (!periodo) continue;
       try {
+        const periodo = await periodoDoProximoDiagnostico(admin, o.organization_id, config.relatorio_recorrente, new Date());
+        if (!periodo) continue;
         await geraDiagnostico({ admin, interpretar: interpretarComModelo, redigir: redigirComModelo }, o.organization_id, config, periodo, {}, { requestedBy: null, recurring: true });
         relatorios += 1;
       } catch (err) {

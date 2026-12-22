@@ -45,15 +45,18 @@ const opcoes = (p: Partial<OpcoesDoPdf> = {}): OpcoesDoPdf => ({
   rotuloDoCriterio: (id) => (id === "investigou_necessidade" ? "Entendeu a necessidade do cliente" : id), geradoEm: new Date("2026-11-17T12:00:00Z"), ...p,
 });
 
-async function leitura(pdf: Buffer): Promise<{ paginas: number; texto: string }> {
+async function leitura(pdf: Buffer): Promise<{ paginas: number; texto: string; textosPorPagina: string[] }> {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const doc = await getDocument({ data: new Uint8Array(pdf), useSystemFonts: true }).promise;
   let texto = "";
+  const textosPorPagina: string[] = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const c = await (await doc.getPage(i)).getTextContent();
-    texto += c.items.map((x) => ("str" in x ? x.str : "")).join(" ") + "\n";
+    const textoDaPagina = c.items.map((x) => ("str" in x ? x.str : "")).join(" ");
+    textosPorPagina.push(textoDaPagina);
+    texto += textoDaPagina + "\n";
   }
-  return { paginas: doc.numPages, texto: texto.replace(/\s+/g, " ") };
+  return { paginas: doc.numPages, texto: texto.replace(/\s+/g, " "), textosPorPagina };
 }
 
 describe("PDF do diagnóstico", () => {
@@ -111,6 +114,18 @@ describe("PDF do diagnóstico", () => {
     const completo = relatorio(1);
     completo.diagnosis.completo = true;
     expect((await leitura(await renderizaDiagnosticoEmPdf(completo, opcoes()))).texto).not.toContain("Análise consultiva incompleta");
+  }, 60_000);
+
+  it("aplica a marca da instalação sem mudar paginação ou quebras por página", async () => {
+    const original = await renderizaDiagnosticoEmPdf(relatorio(5), opcoes());
+    const comMarca = await renderizaDiagnosticoEmPdf(relatorio(5), opcoes({ marca: { nome: "Marca da agência", accent: "#763b19", logoUrl: null } }));
+    const a = await leitura(original);
+    const b = await leitura(comMarca);
+    expect(b.paginas).toBe(a.paginas);
+    const normalizar = (v: string) => v.replaceAll("Marca da agência", "").replace(/\s+/g, " ").trim();
+    expect(b.textosPorPagina.map(normalizar)).toEqual(a.textosPorPagina.map(normalizar));
+    expect(b.texto).toContain("Marca da agência");
+    expect(b.texto.replaceAll("Marca da agência", "").replace(/\s+/g, " ").trim()).toBe(a.texto.trim());
   }, 60_000);
 
   it("emoji e seta não viram lixo no texto", () => {

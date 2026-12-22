@@ -22,14 +22,17 @@ interface Lista {
 }
 export function ClientesDaAgencia() {
   const t = useT();
+  const [busca, setBusca] = useState("");
+  const [filtroStatus, setFiltroStatus] = useState("");
   const [pagina, setPagina] = useState(1);
   const [nome, setNome] = useState("");
   const [slug, setSlug] = useState("");
   const [busy, setBusy] = useState(false);
   const [key, setKey] = useState<string | null>(null);
   const lista = useQuery({
-    queryKey: ["agencia-clientes", pagina],
-    queryFn: () => apiClient.get<{ data: Lista }>(`/api/v1/agencia/clientes?pagina=${pagina}`),
+    placeholderData: (anterior) => anterior,
+    queryKey: ["agencia-clientes", pagina, busca, filtroStatus],
+    queryFn: () => apiClient.get<{ data: Lista }>(`/api/v1/agencia/clientes?${new URLSearchParams({ pagina: String(pagina), busca, ...(filtroStatus ? { status: filtroStatus } : {}) })}`),
   });
   async function criar(e: React.FormEvent) {
     e.preventDefault();
@@ -74,7 +77,7 @@ export function ClientesDaAgencia() {
   const dados = lista.data.data;
   return (
     <div className="space-y-6 p-6">
-      <h1 className="text-2xl font-semibold">{t("Organizações clientes")}</h1>
+      <h1 className="text-2xl font-semibold">{t("Portal de parceiros")}</h1>
       <p>
         {t("Organizações vinculadas")}: {dados.utilizadas} / {dados.limite_clientes}
       </p>
@@ -116,7 +119,22 @@ export function ClientesDaAgencia() {
           </p>
         )}
       </form>
+      <div className="flex flex-wrap gap-3">
+        <label className="flex-1">
+          {t("Buscar cliente")}
+          <Input value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} maxLength={120} />
+        </label>
+        <label>
+          {t("Situação do acesso")}
+          <select className="block h-10 rounded-md border bg-background px-3" value={filtroStatus} onChange={(e) => { setFiltroStatus(e.target.value); setPagina(1); }}>
+            <option value="">{t("Todos")}</option>
+            <option value="active">{t("Ativos")}</option>
+            <option value="suspended">{t("Suspensos")}</option>
+          </select>
+        </label>
+      </div>
       <div className="space-y-3">
+        {dados.clientes.length === 0 ? <p role="status">{t("Nenhum cliente encontrado.")}</p> : null}
         {dados.clientes.map((c) => (
           <div key={c.id} className="flex items-center justify-between rounded-lg border p-4">
             <div>

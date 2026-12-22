@@ -111,7 +111,7 @@ test("agência cria cliente, entra, volta e perde delegação quando desabilitad
     await app.screenshot({ path: testInfo.outputPath("delegacao.png"), fullPage: true });
     await app.getByRole("button", { name: "Voltar à agência", exact: true }).click();
     await expect(
-      app.getByRole("heading", { name: "Organizações clientes", exact: true }),
+      app.getByRole("heading", { name: "Portal de parceiros", exact: true }),
     ).toBeVisible();
     await app.getByRole("button", { name: "Abrir organização", exact: true }).click();
     await expect(app.getByRole("button", { name: "Voltar à agência", exact: true })).toBeEnabled();

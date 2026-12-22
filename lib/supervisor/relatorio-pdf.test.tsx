@@ -118,7 +118,7 @@ describe("PDF do diagnóstico", () => {
 
   it("aplica a marca da instalação sem mudar paginação ou quebras por página", async () => {
     const original = await renderizaDiagnosticoEmPdf(relatorio(5), opcoes());
-    const comMarca = await renderizaDiagnosticoEmPdf(relatorio(5), opcoes({ marca: { nome: "Marca da agência", accent: "#763b19", logoUrl: null } }));
+    const comMarca = await renderizaDiagnosticoEmPdf(relatorio(5), opcoes({ marca: { nome: "Marca da agência", accent: "#763b19", logo: null } }));
     const a = await leitura(original);
     const b = await leitura(comMarca);
     expect(b.paginas).toBe(a.paginas);
@@ -127,6 +127,24 @@ describe("PDF do diagnóstico", () => {
     expect(b.texto).toContain("Marca da agência");
     expect(b.texto.replaceAll("Marca da agência", "").replace(/\s+/g, " ").trim()).toBe(a.texto.trim());
   }, 60_000);
+
+  it("com logo em bytes a paginação também não muda, e o nome sai do texto", async () => {
+    // PNG 1×1 transparente — o conteúdo não importa, só que o PDF o embuta.
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+    const original = await leitura(await renderizaDiagnosticoEmPdf(relatorio(5), opcoes()));
+    const b = await leitura(await renderizaDiagnosticoEmPdf(relatorio(5), opcoes({ marca: { nome: "Marca da agência", accent: "#f97316", logo: { data: png, format: "png", proporcao: 1 } } })));
+    expect(b.paginas).toBe(original.paginas);
+    expect(b.textosPorPagina.map((v) => v.replace(/\s+/g, " ").trim())).toEqual(original.textosPorPagina.map((v) => v.replace(/\s+/g, " ").trim()));
+  }, 60_000);
+
+  it("cor da marca como texto respeita o piso de contraste sem trocar de tom", async () => {
+    const { corDeTextoDaMarca } = await import("./relatorio-pdf");
+    const { razaoDeContraste } = await import("@/lib/branding/contraste");
+    const laranja = corDeTextoDaMarca("#f97316");
+    expect(razaoDeContraste(laranja, "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(laranja).not.toBe("#f97316");
+    expect(corDeTextoDaMarca("#2f5d50")).toBe("#2f5d50");
+  });
 
   it("emoji e seta não viram lixo no texto", () => {
     expect(textoParaPdf("Oi 😍  Qualificação → Proposta…")).toBe("Oi Qualificação -> Proposta...");

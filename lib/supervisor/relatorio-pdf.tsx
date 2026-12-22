@@ -17,7 +17,8 @@
  */
 import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import React from "react";
-import type { MarcaDeSaida } from "@/lib/branding/saida";
+import { razaoDeContraste, PISOS } from "@/lib/branding/contraste";
+import { hexParaOklab, linearParaHex, normalizarHex, oklabParaLinear } from "@/lib/branding/rampa";
 
 import { ROTULO_DO_PROBLEMA } from "./metricas";
 import {
@@ -40,8 +41,43 @@ export interface OpcoesDoPdf {
   fuso: string | null;
   rotuloDoCriterio: (id: string) => string;
   geradoEm: Date;
-  /** Marca única da instalação; não altera as medidas ou quebras do documento. */
-  marca?: Pick<MarcaDeSaida, "nome" | "accent" | "logoUrl">;
+  /**
+   * Marca única da INSTALAÇÃO (nunca a da organização cliente): o mesmo PDF para
+   * todos os clientes. Mora só no cabeçalho, que é absoluto, e nas cores — nada
+   * dela entra no fluxo do texto, então páginas e quebras não mudam.
+   * `logo` já vem em bytes (lib/supervisor/marca-do-pdf.ts): o PDF nunca busca
+   * imagem pela rede enquanto renderiza.
+   */
+  marca?: MarcaDoPdf;
+}
+
+export interface MarcaDoPdf {
+  nome: string;
+  accent: string;
+  logo: { data: Buffer; format: "png" | "jpg"; proporcao: number } | null;
+}
+
+/**
+ * Cor da marca usada como TEXTO sobre branco. O laranja do PipeMax (#f97316)
+ * tem contraste de ~2,8:1 com o branco — abaixo do piso de texto. Escurece só a
+ * luminosidade (Oklab, mantendo o tom) até o piso de 4,5:1; cor já legível passa.
+ */
+export function corDeTextoDaMarca(hex: string): string {
+  const base = normalizarHex(hex);
+  if (razaoDeContraste(base, "#ffffff") >= PISOS.texto) return base;
+  const lab = hexParaOklab(base);
+  for (let L = lab.L; L > 0; L -= 0.01) {
+    const c = linearParaHex(oklabParaLinear({ ...lab, L }));
+    if (razaoDeContraste(c, "#ffffff") >= PISOS.texto) return c;
+  }
+  return "#000000";
+}
+
+/** Fundo claro do balão do vendedor: 12% da cor da marca sobre branco. */
+export function fundoDaMarca(hex: string): string {
+  const h = normalizarHex(hex).slice(1);
+  const canal = (i: number) => Math.round(255 - (255 - parseInt(h.slice(i, i + 2), 16)) * 0.12);
+  return `#${[0, 2, 4].map((i) => canal(i).toString(16).padStart(2, "0")).join("")}`;
 }
 
 const COR = { tinta: "#1f2933", suave: "#5b6770", linha: "#d9dee3", fundo: "#f4f6f8", marca: "#2f5d50", cliente: "#eef1f4", vendedor: "#e3efe9", alerta: "#8a5a00", bom: "#2f6b3f" };
@@ -114,7 +150,7 @@ function Lista({ itens, marcador = "•" }: { itens: string[]; marcador?: string
   );
 }
 
-function Caso({ caso, n, titulo, fuso, corDaMarca }: { caso: CasoDoRelatorio; n: number; titulo: string; fuso: string | null; corDaMarca?: string }) {
+function Caso({ caso, n, titulo, fuso, corDaMarca, fundoDoVendedor = COR.vendedor }: { caso: CasoDoRelatorio; n: number; titulo: string; fuso: string | null; corDaMarca?: string; fundoDoVendedor?: string }) {
   const s = estilos(corDaMarca);
   return (
     <View break={n > 1}>
@@ -136,7 +172,7 @@ function Caso({ caso, n, titulo, fuso, corDaMarca }: { caso: CasoDoRelatorio; n:
           {caso.evidencias.map((m, i) => {
             const doCliente = m.quem === "cliente";
             return (
-              <View key={i} wrap={false} style={[s.balao, { backgroundColor: doCliente ? COR.cliente : COR.vendedor, alignSelf: doCliente ? "flex-start" : "flex-end" }]}>
+              <View key={i} wrap={false} style={[s.balao, { backgroundColor: doCliente ? COR.cliente : fundoDoVendedor, alignSelf: doCliente ? "flex-start" : "flex-end" }]}>
                 <Text style={s.balaoMeta}>
                   {AUTOR_DA_MENSAGEM[m.quem]} · {data(m.em, fuso, true)}
                   {m.transcricao ? " · áudio transcrito" : ""}
@@ -218,7 +254,8 @@ function Caso({ caso, n, titulo, fuso, corDaMarca }: { caso: CasoDoRelatorio; n:
 }
 
 export function DocumentoDoDiagnostico({ r, o }: { r: RelatorioGravado; o: OpcoesDoPdf }) {
-  const s = estilos(o.marca?.accent);
+  const corDaMarca = o.marca ? corDeTextoDaMarca(o.marca.accent) : undefined;
+  const s = estilos(corDaMarca);
   const d = limparDiagnostico(r.diagnosis ?? {});
   const ag = r.metrics?.agregado;
   const falhas = falhasPorCategoria(r);
@@ -228,14 +265,19 @@ export function DocumentoDoDiagnostico({ r, o }: { r: RelatorioGravado; o: Opcoe
   return (
     <Document title={`Diagnóstico comercial — ${o.organizacao}`} author={o.organizacao} subject={`Período ${periodo}`}>
       <Page size="A4" style={s.page}>
-        {o.marca ? (
-          <View fixed style={{ position: "absolute", top: 6, left: 44, height: 16, width: 150, flexDirection: "row", alignItems: "center" }}>
-            {o.marca.logoUrl ? <Image src={o.marca.logoUrl} style={{ width: 72, height: 16, objectFit: "contain", objectPositionX: "left" }} /> : null}
-            <Text style={{ fontSize: 8, color: o.marca.accent, fontFamily: "Helvetica-Bold", marginLeft: o.marca.logoUrl ? 6 : 0 }}>{T(o.marca.nome)}</Text>
-          </View>
-        ) : null}
-        <View style={s.cabecalho} fixed>
-          <Text>{T(o.organizacao)} · Diagnóstico comercial</Text>
+        <View style={o.marca ? [s.cabecalho, { alignItems: "flex-end" }] : s.cabecalho} fixed>
+          {o.marca ? (
+            <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
+              {o.marca.logo ? (
+                <Image src={{ data: o.marca.logo.data, format: o.marca.logo.format }} style={{ height: 13, width: 13 * o.marca.logo.proporcao, marginRight: 8 }} />
+              ) : (
+                <Text style={{ fontFamily: "Helvetica-Bold", color: corDaMarca, marginRight: 8 }}>{T(o.marca.nome)}</Text>
+              )}
+              <Text>{T(o.organizacao)} · Diagnóstico comercial</Text>
+            </View>
+          ) : (
+            <Text>{T(o.organizacao)} · Diagnóstico comercial</Text>
+          )}
           <Text>{periodo}</Text>
         </View>
         <Text style={s.capaTitulo}>Diagnóstico comercial</Text>
@@ -367,7 +409,7 @@ export function DocumentoDoDiagnostico({ r, o }: { r: RelatorioGravado; o: Opcoe
               mensagens exibidas são trechos reais das conversas; as sugestões de abordagem são exemplos e não foram enviadas.
             </Text>
             {casos.map((c, i) => (
-              <Caso key={c.conversation_id} caso={c} n={i + 1} titulo={o.anonimo ? `Atendimento ${i + 1}` : c.titulo} fuso={o.fuso} corDaMarca={o.marca?.accent} />
+              <Caso key={c.conversation_id} caso={c} n={i + 1} titulo={o.anonimo ? `Atendimento ${i + 1}` : c.titulo} fuso={o.fuso} corDaMarca={corDaMarca} fundoDoVendedor={o.marca ? fundoDaMarca(o.marca.accent) : undefined} />
             ))}
           </View>
         ) : null}

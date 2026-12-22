@@ -66,6 +66,7 @@ import { AnotacoesDoCliente } from "@/components/inbox/AnotacoesDoCliente";
 import { VendasDoNegocio } from "@/components/vendas/VendasDoNegocio";
 import { BotaoRegistrarVenda } from "@/components/vendas/BotaoRegistrarVenda";
 import { useVendasDoNegocio } from "@/hooks/vendas/useVendasRegistradas";
+import { recursoRetirado } from "@/lib/distro/recursos-retirados";
 
 interface Props {
   conversation: ConversationWithContact | null;
@@ -1348,7 +1349,7 @@ export function CRMSidePanel({
             contactId={contactId}
           />
           <div className="flex flex-wrap gap-2 pt-1">
-            {contactId&&conversation?<Link className="underline" href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>{t("Marcar compromisso")}</Link>:null}
+            {contactId&&conversation&&!recursoRetirado("agenda")?<Link className="underline" href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>{t("Marcar compromisso")}</Link>:null}
             <Button
               size="sm"
               variant="outline"

@@ -28,6 +28,7 @@ import { analisarComModelo, rodadaDoSupervisor } from "@/lib/supervisor/observad
 import { retomaAcoesInterrompidas } from "@/lib/supervisor/retomada";
 import { comTravaDoDiagnostico, periodoDoProximoDiagnostico } from "@/lib/supervisor/recorrencia";
 import { getSupervisorPool } from "@/lib/supervisor/pool";
+import { orgsSemFuncionalidade } from "@/lib/distro/funcionalidades-do-cliente";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -42,6 +43,11 @@ async function handle(req: NextRequest): Promise<Response> {
   try {
     // Organização suspensa não recebe leitura, retomada nem relatório.
     const paradas = new Set(await idsDeOrgsParadas(admin));
+    // PipeMax: sem o Supervisor liberado pela agência, a organização fica de fora
+    // como se estivesse parada. Sem conseguir ler, a rodada não roda (fecha).
+    const semSupervisor = await orgsSemFuncionalidade(admin, "supervisor");
+    if (!semSupervisor) return fail("upstream_unavailable", "Não foi possível ler as funcionalidades.", 503, { requestId });
+    for (const id of semSupervisor) paradas.add(id);
     // Primeiro, o que ficou pela metade (achado D): ação reservada cujo processo caiu.
     const retomada = await retomaAcoesInterrompidas(admin, getSupervisorPool(), new Date(), requestId, 50, paradas);
     const rodada = await rodadaDoSupervisor(

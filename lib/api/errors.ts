@@ -171,6 +171,8 @@ export const ApiErrorCodes = {
   // Irmão do `sector_name_taken`: mesma classe, outro cadastro.
   agent_name_taken: "agent_name_taken",
   duplicate_external_id: "duplicate_external_id",
+  feature_removed: "feature_removed", // 410: recurso retirado desta distribuição (lib/distro/recursos-retirados.ts)
+  feature_not_in_plan: "feature_not_in_plan", // 403: a agência não liberou a funcionalidade para este cliente (lib/distro/funcionalidades.ts)
   event_gone: "event_gone", // resend de run cujo event_log original foi apagado (on delete set null)
   // Doc 301 = B: o disparo do que ficou parado no assistido caiu fora da janela de envio
   // (ou no limite do dia); nada saiu, o aviso volta a ficar aberto.

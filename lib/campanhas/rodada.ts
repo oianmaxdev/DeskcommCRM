@@ -63,6 +63,7 @@ import { escolherNumero, poolDaCampanha, type NumeroDisponivel } from "./rodizio
 import { podeMandarAgora, proximaTentativa, type RitmoDaCampanha } from "./ritmo";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { TEXTO_DA_EXCLUSAO } from "./tipos";
+import { orgsSemFuncionalidade } from "@/lib/distro/funcionalidades-do-cliente";
 
 export interface ResultadoDaRodada {
   /** Mensagens que saíram de fato. */
@@ -243,6 +244,10 @@ export async function rodarUmaRodadaDeCampanha(
   // `lib/agent-engine/queue/queue.ts` não olha `organizations`), e quem fecha a
   // fila é `fn_suspender_organizacao`, que falha os jobs pendentes.
   const promovidas = await promoverAgendadas(admin, agora);
+  // PipeMax: organização a que a agência não liberou Disparos em massa não
+  // dispara (lib/distro/funcionalidades.ts). Sem conseguir ler, não dispara nada.
+  const semDisparos = await orgsSemFuncionalidade(admin, "disparos");
+  if (!semDisparos) return { ...VAZIA, promovidas, detalhe: "busca_falhou" };
 
   // ─── A varredura: PÁGINAS, e não uma janela única (#4495) ───
   //
@@ -313,7 +318,9 @@ export async function rodarUmaRodadaDeCampanha(
 
     // ponytail: o `ehOperante` aqui é cinto — o banco já cortou; ele só segura o
     // dia em que alguém tirar o filtro da consulta.
-    const emExecucao = linhas.filter((campanha) => ehOperante(statusDaOrgEmbutida(campanha.organizations)));
+    const emExecucao = linhas.filter(
+      (campanha) => ehOperante(statusDaOrgEmbutida(campanha.organizations)) && !semDisparos.has(campanha.organization_id),
+    );
 
     for (const campanha of emExecucao) {
       // Um número, uma mensagem por rodada. A campanha mais antiga do número ganha

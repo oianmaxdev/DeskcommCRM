@@ -17,6 +17,7 @@ import {
   PaperPlaneTilt,
   Warning,
 } from "@/lib/ui/icons";
+import { recursoRetirado } from "@/lib/distro/recursos-retirados";
 
 const RISK_META: Record<
   Exclude<RiskBucket, "em_dia">,
@@ -73,8 +74,10 @@ export function RiskRadarList() {
   // veria "Nenhuma demanda em risco" — escondendo exatamente o vazamento que
   // a lista nova existe para denunciar (mesma armadilha do invariante 4).
   const semPasso = data?.sem_proximo_passo ?? [];
-  const vencidas = data?.propostas_vencidas_sem_retomada ?? [];
-  const esperandoRevisao = data?.propostas_esperando_revisao ?? [];
+  // Distribuição sem Propostas: o histórico fica no banco, mas a tela não oferece o que não abre.
+  const semPropostas = recursoRetirado("propostas");
+  const vencidas = semPropostas ? [] : data?.propostas_vencidas_sem_retomada ?? [];
+  const esperandoRevisao = semPropostas ? [] : data?.propostas_esperando_revisao ?? [];
   if (!data || (data.total === 0 && semPasso.length === 0 && vencidas.length === 0 && esperandoRevisao.length === 0)) {
     return (
       <div
@@ -307,7 +310,7 @@ function RadarRow({ lead }: { lead: AtRiskLead }) {
             : "max-md:hidden"
         }`}
       >
-        {lead.agenda?.appointment_id ? <Link className="text-xs underline max-md:inline-flex max-md:min-h-11 max-md:items-center" href={`/app/agenda?compromisso=${lead.agenda.appointment_id}`}>{t("Ver compromisso")}</Link> : null}
+        {lead.agenda?.appointment_id && !recursoRetirado("agenda") ? <Link className="text-xs underline max-md:inline-flex max-md:min-h-11 max-md:items-center" href={`/app/agenda?compromisso=${lead.agenda.appointment_id}`}>{t("Ver compromisso")}</Link> : null}
         {canClaim ? (
           <Button
             size="sm"

@@ -32,6 +32,7 @@ import type { PipelineVocabulary, Stage } from "@/lib/kanban/types";
 import { LoseLeadDialog } from "./LoseLeadDialog";
 import { LevarLoteParaOutroFunilDialog } from "./LevarLoteParaOutroFunilDialog";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
+import { recursoRetirado } from "@/lib/distro/recursos-retirados";
 
 interface BulkActionBarProps {
   selectedIds: string[];
@@ -82,7 +83,7 @@ export function BulkActionBar({
   // custaria uma chamada por card selecionado.
   const [algumTemProposta, setAlgumTemProposta] = useState(false);
   useEffect(() => {
-    if (!confirmDelete || selectedIds.length === 0) {
+    if (!confirmDelete || selectedIds.length === 0 || recursoRetirado("propostas")) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setAlgumTemProposta(false);
       return;

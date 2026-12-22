@@ -67,3 +67,41 @@ Correção do agendamento e suporte à marca no PDF: núcleo reutilizável. Ajus
 8. Continuidade: diagnóstico orienta gestor; ações com aprovação mantêm fluxo existente.
 9. Retorno: falha do agendamento registrada no logger; tentativas seguintes preservadas; erro de busca com botão Tentar novamente.
 10. Mapa: peças existentes; nenhuma tabela ou canal novo. A relação cron → diagnóstico → relatório já consta em `docs/architecture/supervisor-comercial.architecture.json`.
+
+## Estado em 22/12/2026 (segundo incremento)
+
+O que está no código (branch `feat/pipemax-agencia-refinamento`):
+
+- **Recursos retirados** — política única em `lib/distro/recursos-retirados.ts`, aplicada no
+  `proxy.ts` (página → `/app`, API/cron → 410 `feature_removed`), no menu (`permitidos()`), no
+  agente (`allTools`/`TOOL_CATALOG`), nos módulos (`modulosLigados`), na telefonia
+  (`telefoniaEmUso`) e na lista de recursos opcionais. Telas que embutiam atalhos (Conexões,
+  Kanban, Inbox, Radar, follow-up, exclusão de contato) deixaram de oferecê-los. Nada é apagado.
+  Regressão: `tests/unit/distro-recursos-retirados.test.ts` varre o disco e reprova rota nova sob
+  prefixo retirado. Specs e2e dos recursos retirados estão em `FORA_DO_CI` com o motivo.
+- **Identidade única** — `lib/distro/identidade.ts`: o resolvedor ignora a marca da organização e
+  a action que a grava recusa; a tela de Aparência por empresa saiu.
+- **Funcionalidades por cliente** — `lib/distro/funcionalidades.ts`: Disparos em massa,
+  Supervisor Comercial e Integração com a Meta, gravadas em `organization_modules`
+  (`pipemax_*`; ausência = liberado). Cobrança no servidor: `requireRole` responde 403
+  `feature_not_in_plan` nas APIs; cron de campanhas, rodada do Supervisor e envio à Meta pulam a
+  organização (e fecham se não conseguirem ler).
+- **Portal** — situação comercial (de `cobranca_assinaturas`, "teste expirado" derivado da data)
+  separada da situação do acesso (`organizations.status`), com filtro pelas duas; painel
+  Gerenciar com plano (planos cadastrados pelo dono da instalação; mesmas regras de
+  `trocarPlanoDaOrg`) e funcionalidades. Rotas: `GET /api/v1/agencia/planos`,
+  `PUT /api/v1/agencia/clientes/[id]/plano`, `GET|PUT /api/v1/agencia/clientes/[id]/funcionalidades`,
+  todas com `requireAgencia` + vínculo direto + auditoria.
+- **Equipe da agência** — sem hierarquia nova: integrante autorizado = `admin` da organização da
+  agência, gerido pela tela de Equipe dela (convidar, revogar). Todos têm o mesmo acesso.
+
+Limitações conhecidas:
+
+- O menu ainda mostra Disparos/Supervisor/Conversões para cliente sem a funcionalidade; a API
+  recusa (403). Esconder a porta exige estender as capacidades da organização.
+- Honorários usa rotas `/api/v1/financeiro/*` e fica indisponível junto com o Financeiro.
+- Contato com agendamento antigo segue bloqueado para exclusão (regra do servidor), sem tela de
+  Agenda para resolver.
+- O worker `workers/voice-agent` não foi alterado; sem tronco/telefonia não há chamada a atender.
+- Rotas com token de integração (bearer) que não passam pelo `requireRole` não recebem o portão
+  de funcionalidade.

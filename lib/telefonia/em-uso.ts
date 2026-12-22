@@ -45,6 +45,7 @@
  * arquivo fecha. Se aparecer medido num perfil, memoiza-se aqui e em mais
  * nenhum lugar.
  */
+import { recursoRetirado } from "@/lib/distro/recursos-retirados";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { logger } from "@/lib/logger";
@@ -80,6 +81,8 @@ async function temLinha(
 }
 
 export async function telefoniaEmUso(db: SupabaseClient, organizationId: string): Promise<boolean> {
+  // Distribuição: telefonia retirada (lib/distro/recursos-retirados.ts).
+  if (recursoRetirado("telefonia")) return false;
   if ((process.env.VOIP_TRUNK_ENDPOINT ?? "").trim() !== "") return true;
   const fontes = await Promise.all([
     temLinha(

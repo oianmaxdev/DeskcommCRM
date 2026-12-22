@@ -32,11 +32,12 @@ import { TOOLS_RECEITAS_EXTERNAS } from "./receitas-externas";
 import { TOOLS_RETENCAO } from "./retencao";
 import { TOOLS_TAREFAS } from "./tarefas";
 import type { McpToolCatalogEntry } from "./tipos";
+import { ferramentaRetirada } from "@/lib/distro/recursos-retirados";
 
 export type { McpToolCatalogEntry } from "./tipos";
 export { declararTools } from "./tipos";
 
-export const TOOL_CATALOG: ReadonlyArray<McpToolCatalogEntry> = [
+const CATALOGO_COMPLETO: ReadonlyArray<McpToolCatalogEntry> = [
   ...TOOLS_AGENDAMENTO,
   ...TOOLS_AMIGO,
   ...TOOLS_ATENDIMENTO,
@@ -56,6 +57,13 @@ export const TOOL_CATALOG: ReadonlyArray<McpToolCatalogEntry> = [
 ];
 
 /**
+ * Distribuição: recurso retirado some do catálogo (lib/distro/recursos-retirados.ts).
+ * `VALID_TOOL_IDS` segue o catálogo COMPLETO de propósito: agente salvo com uma
+ * ferramenta retirada continua editável — o id fica, só não monta ferramenta.
+ */
+export const TOOL_CATALOG: ReadonlyArray<McpToolCatalogEntry> = CATALOGO_COMPLETO.filter((t) => !ferramentaRetirada(t.name));
+
+/**
  * Guarda de agregacao: dois dominios declarando o mesmo `name` e um acidente
  * provavel quando times trabalham em paralelo, e o sintoma seria uma tool
  * silenciosamente sombreando a outra. O gate de CI vive em
@@ -64,7 +72,7 @@ export const TOOL_CATALOG: ReadonlyArray<McpToolCatalogEntry> = [
  */
 if (process.env.NODE_ENV !== "production") {
   const vistos = new Set<string>();
-  for (const t of TOOL_CATALOG) {
+  for (const t of CATALOGO_COMPLETO) {
     if (vistos.has(t.name)) {
       throw new Error(
         `mcp/catalogo: tool "${t.name}" declarada em mais de um dominio de lib/mcp/tools/catalogo/`,
@@ -74,7 +82,7 @@ if (process.env.NODE_ENV !== "production") {
   }
 }
 
-export const VALID_TOOL_IDS: ReadonlyArray<string> = TOOL_CATALOG.map((t) => t.name);
+export const VALID_TOOL_IDS: ReadonlyArray<string> = CATALOGO_COMPLETO.map((t) => t.name);
 
 export function catalogEntry(name: string): McpToolCatalogEntry | undefined {
   return TOOL_CATALOG.find((t) => t.name === name);

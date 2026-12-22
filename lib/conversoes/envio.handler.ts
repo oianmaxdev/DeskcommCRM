@@ -65,6 +65,7 @@ import {
   rotuloDoEventoDaMeta,
 } from "./regras-meta";
 import { lerRegistro, registraEnvio } from "./registro-de-envio";
+import { funcionalidadesDoCliente } from "@/lib/distro/funcionalidades-do-cliente";
 
 const CONSUMER_KEY = "conversoes.venda";
 
@@ -176,6 +177,19 @@ export async function processarConversao(
     return ok("skipped", "qualificacao_sem_origem_google");
   if (qualificacao?.eventoMeta && plataforma !== "meta_ads")
     return ok("skipped", "etapa_sem_origem_meta");
+  // PipeMax: sem a Integração com a Meta liberada pela agência, nada vai à Meta.
+  // Sem conseguir ler, tenta de novo depois (fecha, não perde a venda).
+  if (plataforma === "meta_ads") {
+    const ligadas = await funcionalidadesDoCliente(admin, row.organization_id);
+    if (!ligadas)
+      return {
+        consumer_key: CONSUMER_KEY,
+        status: "retry",
+        retry_at: new Date(Date.now() + ESPERA_PADRAO_MS).toISOString(),
+        detail: "leitura das funcionalidades do cliente falhou",
+      };
+    if (!ligadas.includes("meta")) return ok("skipped", "meta_fora_do_plano");
+  }
 
   /** O valor que a compra leva — `null` quando sai sem valor (0436). */
   let valorDaVenda: number | null =

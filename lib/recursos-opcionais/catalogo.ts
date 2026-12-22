@@ -39,6 +39,7 @@ import { lerConfigDoJev } from "@/lib/ai/decisao/config";
 import { capacidadesLigadas, type CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 import { conversaFicaComQuemAtendeu } from "@/lib/schemas/routing";
 import { configAssinatura } from "@/lib/messaging/assinatura";
+import { recursoOpcionalRetirado } from "@/lib/distro/recursos-retirados";
 
 /** Quem decide: o servidor inteiro, a empresa, cada agente, ou o arquivo do servidor. */
 export type NivelDoRecurso = "instalacao" | "organizacao" | "agente" | "servidor";
@@ -835,7 +836,8 @@ export const RECURSOS_OPCIONAIS: readonly RecursoOpcional[] = [
   ...DO_SERVIDOR,
   ...DA_EMPRESA,
   ...DE_CADA_AGENTE,
-];
+  // Distribuição: o que foi retirado não aparece como interruptor (lib/distro/recursos-retirados.ts).
+].filter((r) => !recursoOpcionalRetirado(r));
 
 /**
  * Os módulos que a EMPRESA vê em Configurações › Recursos opcionais: todos os da

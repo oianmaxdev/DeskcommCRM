@@ -8,12 +8,34 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { notifySupportTransition } from "@/components/app/ImpersonateBanner";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { GestaoDoCliente } from "./_gestao-do-cliente";
+type Comercial = "em_teste" | "teste_expirado" | "ativa" | "em_atraso" | "cancelada" | "sem_plano";
 interface Cliente {
   id: string;
   display_name: string;
   slug: string;
   status: string;
+  acesso: "liberado" | "suspenso" | "indisponivel";
+  comercial: Comercial;
+  plano: { id: string; nome: string } | null;
+  trial_ate: string | null;
 }
+const ROTULO_COMERCIAL: Record<Comercial, string> = {
+  em_teste: "Em teste",
+  teste_expirado: "Teste expirado",
+  ativa: "Assinatura ativa",
+  em_atraso: "Pagamento em atraso",
+  cancelada: "Cancelado",
+  sem_plano: "Sem plano",
+};
+const TOM_COMERCIAL: Record<Comercial, string> = {
+  em_teste: "border-sky-600/40 text-sky-800 dark:text-sky-300",
+  teste_expirado: "border-amber-600/50 text-amber-900 dark:text-amber-300",
+  ativa: "border-emerald-600/40 text-emerald-800 dark:text-emerald-300",
+  em_atraso: "border-red-600/50 text-red-800 dark:text-red-300",
+  cancelada: "border-muted-foreground/40 text-muted-foreground",
+  sem_plano: "border-muted-foreground/30 text-muted-foreground",
+};
 interface Lista {
   clientes: Cliente[];
   utilizadas: number;
@@ -24,6 +46,8 @@ export function ClientesDaAgencia() {
   const t = useT();
   const [busca, setBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("");
+  const [filtroComercial, setFiltroComercial] = useState("");
+  const [aberto, setAberto] = useState<string | null>(null);
   const [pagina, setPagina] = useState(1);
   const [nome, setNome] = useState("");
   const [slug, setSlug] = useState("");
@@ -31,8 +55,16 @@ export function ClientesDaAgencia() {
   const [key, setKey] = useState<string | null>(null);
   const lista = useQuery({
     placeholderData: (anterior) => anterior,
-    queryKey: ["agencia-clientes", pagina, busca, filtroStatus],
-    queryFn: () => apiClient.get<{ data: Lista }>(`/api/v1/agencia/clientes?${new URLSearchParams({ pagina: String(pagina), busca, ...(filtroStatus ? { status: filtroStatus } : {}) })}`),
+    queryKey: ["agencia-clientes", pagina, busca, filtroStatus, filtroComercial],
+    queryFn: () =>
+      apiClient.get<{ data: Lista }>(
+        `/api/v1/agencia/clientes?${new URLSearchParams({
+          pagina: String(pagina),
+          busca,
+          ...(filtroStatus ? { status: filtroStatus } : {}),
+          ...(filtroComercial ? { comercial: filtroComercial } : {}),
+        })}`,
+      ),
   });
   async function criar(e: React.FormEvent) {
     e.preventDefault();
@@ -132,20 +164,54 @@ export function ClientesDaAgencia() {
             <option value="suspended">{t("Suspensos")}</option>
           </select>
         </label>
+        <label>
+          {t("Situação comercial")}
+          <select className="block h-10 rounded-md border bg-background px-3" value={filtroComercial} onChange={(e) => { setFiltroComercial(e.target.value); setPagina(1); }}>
+            <option value="">{t("Todas")}</option>
+            {(Object.keys(ROTULO_COMERCIAL) as Comercial[]).map((k) => (
+              <option key={k} value={k}>{t(ROTULO_COMERCIAL[k])}</option>
+            ))}
+          </select>
+        </label>
       </div>
       <div className="space-y-3">
         {dados.clientes.length === 0 ? <p role="status">{t("Nenhum cliente encontrado.")}</p> : null}
         {dados.clientes.map((c) => (
-          <div key={c.id} className="flex items-center justify-between rounded-lg border p-4">
-            <div>
-              <h2 className="font-semibold">{c.display_name}</h2>
-              <p className="text-sm text-muted-foreground">
-                {c.slug} · {c.status === "active" ? t("Ativo") : t("Indisponível")}
-              </p>
+          <div key={c.id} className="space-y-4 rounded-lg border p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <h2 className="font-semibold">{c.display_name}</h2>
+                <p className="text-sm text-muted-foreground">
+                  {c.slug}
+                  {c.plano ? ` · ${t("Plano")} ${c.plano.nome}` : ""}
+                  {c.comercial === "em_teste" && c.trial_ate
+                    ? ` · ${t("teste até")} ${new Date(c.trial_ate).toLocaleDateString("pt-BR")}`
+                    : ""}
+                </p>
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <span className={`rounded-full border px-2 py-0.5 ${TOM_COMERCIAL[c.comercial]}`} title={t("Situação comercial")}>
+                    {t(ROTULO_COMERCIAL[c.comercial])}
+                  </span>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 ${c.acesso === "liberado" ? "border-emerald-600/40 text-emerald-800 dark:text-emerald-300" : "border-red-600/50 text-red-800 dark:text-red-300"}`}
+                    title={t("Situação do acesso")}
+                  >
+                    {c.acesso === "liberado" ? t("Acesso liberado") : c.acesso === "suspenso" ? t("Acesso suspenso") : t("Indisponível")}
+                  </span>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" aria-expanded={aberto === c.id} onClick={() => setAberto(aberto === c.id ? null : c.id)}>
+                  {aberto === c.id ? t("Fechar") : t("Gerenciar")}
+                </Button>
+                <Button disabled={busy || c.status !== "active"} onClick={() => void abrir(c.id)}>
+                  {t("Abrir organização")}
+                </Button>
+              </div>
             </div>
-            <Button disabled={busy || c.status !== "active"} onClick={() => void abrir(c.id)}>
-              {t("Abrir organização")}
-            </Button>
+            {aberto === c.id ? (
+              <GestaoDoCliente clienteId={c.id} planoAtualId={c.plano?.id ?? null} aoSalvar={() => void lista.refetch()} />
+            ) : null}
           </div>
         ))}
       </div>

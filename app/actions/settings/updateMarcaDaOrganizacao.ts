@@ -14,6 +14,7 @@ import {
   type MarcaDaOrganizacaoInput,
 } from "@/lib/schemas/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { IDENTIDADE_FIXA_DA_INSTALACAO } from "@/lib/distro/identidade";
 
 export type UpdateMarcaDaOrganizacaoResult =
   | { ok: true }
@@ -102,6 +103,8 @@ export async function updateMarcaDaOrganizacao(
   if (!podeAdministrarEmpresa(authUser, activeOrg)) {
     return { ok: false, error: "forbidden_role" };
   }
+  // PipeMax: a marca é única da instalação (lib/distro/identidade.ts).
+  if (IDENTIDADE_FIXA_DA_INSTALACAO) return { ok: false, error: "forbidden_role" };
   // DEPOIS do papel, de propósito: quem nem tem o papel recebe `forbidden_role`,
   // que é a verdade sobre ele. Só quem passaria pelo papel é cobrado pelo
   // segundo fator — a ordem é o que faz cada código dizer a coisa certa.

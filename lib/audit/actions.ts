@@ -1631,6 +1631,8 @@ export const AUDIT_ACTIONS = [
   "agency.client_created",
   "agency.session_started",
   "agency.session_ended",
+  "agency.client_features_changed",
+  "agency.client_plan_changed",
   // O admin mudou o limite em tokens acima do qual a tela Memória da IA avisa
   // que a memória pesa (`settings.memoria_da_ia`); metadata com o anterior e o novo.
   "ai.org_memory_weight_limit_updated",

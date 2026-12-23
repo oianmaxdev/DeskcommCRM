@@ -31,8 +31,8 @@ export async function funcionalidadeForaDoPlano(
   if (!desligados || !desligados.has(f.modulo)) return null;
   return fail(
     "feature_not_in_plan",
-    traduzir(`${f.nome} não está liberado para esta empresa. Fale com a agência responsável.`, idioma),
+    traduzir("Esta funcionalidade não está liberada para esta empresa. Fale com a agência responsável.", idioma),
     403,
-    { requestId },
+    { requestId, details: { funcionalidade: f.id } },
   );
 }

@@ -2,6 +2,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
+import { recursoRetirado } from "@/lib/distro/recursos-retirados";
 
 export interface PropostaDoLead {
   id: string;
@@ -26,7 +27,8 @@ export function usePropostasDoLead(leadId: string, enabled = true) {
   return useQuery({
     queryKey: ["proposals", "por-lead", leadId],
     queryFn: async () => apiClient.get<{ data: PropostaDoLead[] }>(`/api/v1/proposals?lead_id=${leadId}`),
-    enabled,
+    // PipeMax: Propostas retiradas (lib/distro/recursos-retirados.ts) — não consulta.
+    enabled: enabled && !recursoRetirado("propostas"),
     select: (res) => res.data,
   });
 }

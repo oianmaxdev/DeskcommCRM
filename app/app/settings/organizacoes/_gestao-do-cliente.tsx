@@ -48,6 +48,17 @@ export function GestaoDoCliente({ clienteId, planoAtualId, aoSalvar }: { cliente
   const [aviso, setAviso] = useState<string | null>(null);
 
   const atuais = funcs.data?.data.funcionalidades ?? [];
+  // Literais no t(): o servidor manda o id; o texto em cada idioma mora no dicionário.
+  const nomeDa = (f: Funcionalidade) =>
+    f.id === "disparos" ? t("Disparos em massa") : f.id === "supervisor" ? t("Supervisor Comercial") : f.id === "meta" ? t("Integração com a Meta") : f.nome;
+  const descricaoDa = (f: Funcionalidade) =>
+    f.id === "disparos"
+      ? t("Campanhas de envio para listas de contatos.")
+      : f.id === "supervisor"
+        ? t("Leitura das conversas, ações no funil e diagnóstico da equipe.")
+        : f.id === "meta"
+          ? t("Envio de eventos de conversão para a Meta.")
+          : f.descricao;
   const marcadas = ligadas ?? atuais.filter((f) => f.ligada).map((f) => f.id);
 
   async function salvarPlano() {
@@ -100,7 +111,7 @@ export function GestaoDoCliente({ clienteId, planoAtualId, aoSalvar }: { cliente
               <option value="">{t("Sem plano")}</option>
               {planos.data.data.planos.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.nome} — {preco(p)}/{p.intervalo === "year" ? t("ano") : t("mês")}
+                  {p.nome} — {preco(p)}/{p.intervalo === "ano" ? t("ano") : t("mês")}
                   {p.trial_dias > 0 ? ` · ${p.trial_dias} ${t("dias de teste")}` : ""}
                 </option>
               ))}
@@ -132,8 +143,8 @@ export function GestaoDoCliente({ clienteId, planoAtualId, aoSalvar }: { cliente
                       }
                     />
                     <span>
-                      <span className="block text-sm font-medium">{t(f.nome)}</span>
-                      <span className="block text-xs text-muted-foreground">{t(f.descricao)}</span>
+                      <span className="block text-sm font-medium">{nomeDa(f)}</span>
+                      <span className="block text-xs text-muted-foreground">{descricaoDa(f)}</span>
                     </span>
                   </label>
                 </li>

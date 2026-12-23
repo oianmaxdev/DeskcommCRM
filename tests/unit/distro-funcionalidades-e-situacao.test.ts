@@ -10,6 +10,10 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
+vi.hoisted(() => {
+  delete process.env.DISTRO_COMPORTAMENTO_OFICIAL;
+});
+
 import { FUNCIONALIDADES_POR_CLIENTE, funcionalidadeDaApi, funcionalidadeDaPagina, funcionalidadesLigadas } from "@/lib/distro/funcionalidades";
 import { situacaoComercial, situacaoDoAcesso } from "@/lib/distro/situacao-comercial";
 import { rotaRetirada } from "@/lib/distro/recursos-retirados";
@@ -115,6 +119,6 @@ describe("identidade visual única da instalação", () => {
     const linha = { app_name: "PipeMax", accent_hex: "#f97316", logo_path: null } as never;
     const m = resolverMarcaDaOrganizacao({ branding: { app_name: "Loja do Cliente", accent_hex: "#123456" } }, linha, {} as never);
     expect(m.name).toBe("PipeMax");
-    expect(ler("app/actions/settings/updateMarcaDaOrganizacao.ts")).toContain("if (IDENTIDADE_FIXA_DA_INSTALACAO) return");
+    expect(ler("app/actions/settings/updateMarcaDaOrganizacao.ts")).toContain("if (identidadeFixaDaInstalacao()) return");
   });
 });

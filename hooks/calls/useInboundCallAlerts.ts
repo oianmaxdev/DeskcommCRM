@@ -9,6 +9,7 @@ import { rotuloDoContato, SEM_NOME } from "@/lib/contacts/rotulo-do-contato";
 import { entregarAviso } from "@/lib/notifications/deliver";
 import { canalLigado } from "@/lib/notifications/prefs";
 import { createClient } from "@/lib/supabase/browser";
+import { recursoRetirado } from "@/lib/distro/recursos-retirados";
 
 /** postgres_changes entrega `{ new }`; alguns mocks aninham em `payload`. */
 function rowFromRealtime(payload: unknown): Record<string, unknown> | null {
@@ -102,6 +103,7 @@ export function useInboundCallAlerts(): void {
         }
       : undefined,
     onChange,
-    enabled: !!orgId && podeVer,
+    // PipeMax: Telefonia retirada (lib/distro/recursos-retirados.ts).
+    enabled: !!orgId && podeVer && !recursoRetirado("telefonia"),
   });
 }

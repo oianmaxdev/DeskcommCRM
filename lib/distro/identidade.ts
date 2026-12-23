@@ -7,4 +7,9 @@
  * (`lib/branding/organizacao.ts`), e a action que a grava recusa. Os dados que
  * já existam não são apagados: voltam a valer se a constante for desligada.
  */
-export const IDENTIDADE_FIXA_DA_INSTALACAO = true;
+import { politicaDaDistroAtiva } from "./recursos-retirados";
+
+/** Função, não constante: a suíte herdada desliga a política (ver `politicaDaDistroAtiva`). */
+export function identidadeFixaDaInstalacao(): boolean {
+  return politicaDaDistroAtiva();
+}

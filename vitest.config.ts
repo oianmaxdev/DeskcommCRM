@@ -2,7 +2,6 @@ import { defineConfig } from "vitest/config";
 import path from "node:path";
 
 import { selecionarCercas } from "./vitest.cercas";
-import { TESTES_DE_RECURSOS_RETIRADOS } from "./lib/distro/recursos-retirados";
 
 // As guardas estruturais — o arquivo de teste que só lê o repositório (baseline
 // × cadeia, MANIFEST, varredura de anon, docs, workflows, i18n, fragmentos) e
@@ -43,8 +42,6 @@ export default defineConfig({
       // Bancada opcional: usa node:test, PostgreSQL próprio e Playwright com
       // configuração dedicada. Não depende do ambiente da suíte do produto.
       "experiments/extensoes/**",
-      // PipeMax: testes de recurso retirado da distribuição (lib/distro/recursos-retirados.ts).
-      ...TESTES_DE_RECURSOS_RETIRADOS,
     ],
     // Dois projetos, a mesma suíte: `pnpm test:unit` continua rodando TUDO,
     // uma vez só. A divisão existe por duas razões medidas em 18/09/2026:

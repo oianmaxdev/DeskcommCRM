@@ -44,7 +44,7 @@ import {
   type MarcaDaOrganizacao,
   type MarcaResolvida,
 } from "./resolve";
-import { IDENTIDADE_FIXA_DA_INSTALACAO } from "@/lib/distro/identidade";
+import { identidadeFixaDaInstalacao } from "@/lib/distro/identidade";
 
 /** O que o `.env` tem a dizer sobre marca — a mesma forma que `lib/env` expõe. */
 export type AmbienteDaMarca = {
@@ -116,7 +116,7 @@ export function resolverMarcaDaOrganizacao(
   return resolverMarca(
     [
       // PipeMax: identidade única da instalação (lib/distro/identidade.ts).
-      camadaDaOrganizacao(IDENTIDADE_FIXA_DA_INSTALACAO ? null : marcaDaOrganizacaoDeSettings(settings)),
+      camadaDaOrganizacao(identidadeFixaDaInstalacao() ? null : marcaDaOrganizacaoDeSettings(settings)),
       camadaDaInstalacao(linha),
       camadaDoAmbiente(ambiente),
     ],

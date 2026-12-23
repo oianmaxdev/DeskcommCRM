@@ -838,7 +838,6 @@ jobs:
         relatorio-de-atividades.spec.ts
         canal-mudo-avisa-na-central.spec.ts
         qa-l12-troca-de-funil.spec.ts
-        qa-l12-agente-ia.spec.ts
       # ⚠️ A ORDEM DESTA LISTA NÃO DECIDE A ORDEM DE EXECUÇÃO. O Playwright
       # ordena os arquivos por CAMINHO, não pela ordem em que são passados na
       # linha de comando. Medido no run 31838253496: `marca-logo.spec.ts` estava
@@ -928,7 +927,6 @@ jobs:
       # Pior caso 1092 s + 53 s da jornada (medida em 27/10) contra orçamento de 1440 s.
       SPECS_PARTE_2: >-
         conta-resend-da-organizacao.spec.ts
-        agente-marca-consulta.spec.ts
         agente-organiza-operacao.spec.ts
         central-de-avisos-capacidades.spec.ts
         escalacao-ciclo.spec.ts
@@ -948,7 +946,6 @@ jobs:
         acervo-de-conhecimento.spec.ts
         celular-cabe-na-tela.spec.ts
         modelos-cabem-em-375.spec.ts
-        aba-e-cookie-divergentes.spec.ts
         menu-por-empresa-e-a-porta-de-volta.spec.ts
         icone-da-aba.spec.ts
       # `moeda-da-organizacao` entrou na PARTE_2 em 2026-09-04, ao lado de
@@ -1332,7 +1329,6 @@ jobs:
       SPECS_PARTE_5: >-
         agencias-organizacoes.spec.ts
         extensoes-da-instalacao.spec.ts
-        admin-credencial-google.spec.ts
         admin-gestao-de-tenants.spec.ts
         etapa-pela-conversa.spec.ts
         pausa-de-reentrada.spec.ts
@@ -1350,7 +1346,6 @@ jobs:
         i18n-espanhol-na-tela.spec.ts
         extensoes-declarativas.spec.ts
         marca-logo.spec.ts
-        aparencia-templates.spec.ts
         suporte-temporario.spec.ts
         olhar-telas-do-epico.spec.ts
         jev-decisoes-rapidas.spec.ts
@@ -1515,7 +1510,6 @@ jobs:
         inbox-mensagem-por-modelo.spec.ts
         navegacao.spec.ts
         prova-painel-provedores.spec.ts
-        comercial-no-celular.spec.ts
         propostas-de-campos-do-card.spec.ts
         aviso-pelo-numero-oficial.spec.ts
         molde-de-ia-empresas-novas.spec.ts
@@ -1599,7 +1593,19 @@ jobs:
       # Telefonia não fazem parte desta distribuição — as telas e APIs
       # respondem 410/redirecionam, então estas specs medem um produto que
       # não existe aqui. Seguem no disco para o dia em que o recurso voltar.
+      # Também fora, por usarem um recurso retirado como VEÍCULO: qa-l12-agente-ia
+      # (capacidade de marcar horário), aba-e-cookie-divergentes (tela de agenda;
+      # a regra segue provada em tests/unit/aba-e-cookie-escrita-recusada.test.ts),
+      # agente-marca-consulta e admin-credencial-google (Agenda), aparencia-templates
+      # (Aparência por empresa saiu: identidade única) e comercial-no-celular
+      # (propostas e financeiro no mesmo percurso).
       FORA_DO_CI: >-
+        qa-l12-agente-ia.spec.ts
+        aba-e-cookie-divergentes.spec.ts
+        agente-marca-consulta.spec.ts
+        admin-credencial-google.spec.ts
+        aparencia-templates.spec.ts
+        comercial-no-celular.spec.ts
         agenda-busca-cliente-pelo-nome-do-perfil.spec.ts
         agenda-caminho-ate-os-horarios.spec.ts
         agenda-conectar-google.spec.ts

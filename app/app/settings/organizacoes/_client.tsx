@@ -3,6 +3,7 @@ import { randomId } from "@/lib/random-id";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useT } from "@/hooks/i18n/useT";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,14 +21,24 @@ interface Cliente {
   plano: { id: string; nome: string } | null;
   trial_ate: string | null;
 }
-const ROTULO_COMERCIAL: Record<Comercial, string> = {
-  em_teste: "Em teste",
-  teste_expirado: "Teste expirado",
-  ativa: "Assinatura ativa",
-  em_atraso: "Pagamento em atraso",
-  cancelada: "Cancelado",
-  sem_plano: "Sem plano",
-};
+const COMERCIAIS: readonly Comercial[] = ["em_teste", "teste_expirado", "ativa", "em_atraso", "cancelada", "sem_plano"];
+/** Literais no t(), para o dicionário alcançar cada rótulo. */
+function rotuloComercial(c: Comercial, t: (s: string) => string): string {
+  switch (c) {
+    case "em_teste":
+      return t("Em teste");
+    case "teste_expirado":
+      return t("Teste expirado");
+    case "ativa":
+      return t("Assinatura ativa");
+    case "em_atraso":
+      return t("Pagamento em atraso");
+    case "cancelada":
+      return t("Cancelado");
+    default:
+      return t("Sem plano");
+  }
+}
 const TOM_COMERCIAL: Record<Comercial, string> = {
   em_teste: "border-sky-600/40 text-sky-800 dark:text-sky-300",
   teste_expirado: "border-amber-600/50 text-amber-900 dark:text-amber-300",
@@ -44,6 +55,7 @@ interface Lista {
 }
 export function ClientesDaAgencia() {
   const t = useT();
+  const tagDeIdioma = useTagDeIdioma();
   const [busca, setBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("");
   const [filtroComercial, setFiltroComercial] = useState("");
@@ -168,8 +180,8 @@ export function ClientesDaAgencia() {
           {t("Situação comercial")}
           <select className="block h-10 rounded-md border bg-background px-3" value={filtroComercial} onChange={(e) => { setFiltroComercial(e.target.value); setPagina(1); }}>
             <option value="">{t("Todas")}</option>
-            {(Object.keys(ROTULO_COMERCIAL) as Comercial[]).map((k) => (
-              <option key={k} value={k}>{t(ROTULO_COMERCIAL[k])}</option>
+            {COMERCIAIS.map((k) => (
+              <option key={k} value={k}>{rotuloComercial(k, t)}</option>
             ))}
           </select>
         </label>
@@ -185,12 +197,12 @@ export function ClientesDaAgencia() {
                   {c.slug}
                   {c.plano ? ` · ${t("Plano")} ${c.plano.nome}` : ""}
                   {c.comercial === "em_teste" && c.trial_ate
-                    ? ` · ${t("teste até")} ${new Date(c.trial_ate).toLocaleDateString("pt-BR")}`
+                    ? ` · ${t("teste até")} ${new Date(c.trial_ate).toLocaleDateString(tagDeIdioma)}`
                     : ""}
                 </p>
                 <div className="flex flex-wrap gap-2 text-xs">
                   <span className={`rounded-full border px-2 py-0.5 ${TOM_COMERCIAL[c.comercial]}`} title={t("Situação comercial")}>
-                    {t(ROTULO_COMERCIAL[c.comercial])}
+                    {rotuloComercial(c.comercial, t)}
                   </span>
                   <span
                     className={`rounded-full border px-2 py-0.5 ${c.acesso === "liberado" ? "border-emerald-600/40 text-emerald-800 dark:text-emerald-300" : "border-red-600/50 text-red-800 dark:text-red-300"}`}

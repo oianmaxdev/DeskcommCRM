@@ -51,6 +51,33 @@ import { TEXTOS_AVISOS_DA_CENTRAL } from "./avisos-da-central";
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
 
 export const DICIONARIO: Traducoes = {
+  // PipeMax — portal de parceiros e funcionalidades por cliente
+  "Situação comercial": { es: "Situación comercial" },
+  "Em teste": { es: "En prueba" },
+  "Teste expirado": { es: "Prueba vencida" },
+  "Assinatura ativa": { es: "Suscripción activa" },
+  "Pagamento em atraso": { es: "Pago atrasado" },
+  "Sem plano": { es: "Sin plan" },
+  "teste até": { es: "prueba hasta" },
+  "Acesso liberado": { es: "Acceso habilitado" },
+  "Acesso suspenso": { es: "Acceso suspendido" },
+  "Gerenciar": { es: "Administrar" },
+  "Troca agendada para a próxima cobrança.": { es: "Cambio programado para el próximo cobro." },
+  "Plano atualizado.": { es: "Plan actualizado." },
+  "Funcionalidades salvas.": { es: "Funcionalidades guardadas." },
+  "Carregando planos…": { es: "Cargando planes…" },
+  "A cobrança de planos está desligada nesta instalação.": { es: "El cobro de planes está desactivado en esta instalación." },
+  "Nenhum plano cadastrado. O administrador da plataforma cadastra os planos em Cobrança.": { es: "No hay planes registrados. El administrador de la plataforma registra los planes en Cobro." },
+  "Plano do cliente": { es: "Plan del cliente" },
+  "Não foi possível carregar as funcionalidades.": { es: "No fue posible cargar las funcionalidades." },
+  "Conversas, funil, campos, tags, tarefas e relatórios fazem parte de todos os clientes.": { es: "Conversaciones, embudo, campos, etiquetas, tareas e informes forman parte de todos los clientes." },
+  "Salvar funcionalidades": { es: "Guardar funcionalidades" },
+  "Disparos em massa": { es: "Envíos masivos" },
+  "Campanhas de envio para listas de contatos.": { es: "Campañas de envío a listas de contactos." },
+  "Leitura das conversas, ações no funil e diagnóstico da equipe.": { es: "Lectura de las conversaciones, acciones en el embudo y diagnóstico del equipo." },
+  "Integração com a Meta": { es: "Integración con Meta" },
+  "Envio de eventos de conversão para a Meta.": { es: "Envío de eventos de conversión a Meta." },
+  "Esta funcionalidade não está liberada para esta empresa. Fale com a agência responsável.": { es: "Esta funcionalidad no está habilitada para esta empresa. Hable con la agencia responsable." },
   // Repetição das mensagens agendadas (segunda parte da #3118).
   "repetição": { es: "repetición" },
   "Recorrência": { es: "Repetición" },

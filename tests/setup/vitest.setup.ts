@@ -236,6 +236,11 @@ beforeEach(() => {
   esquecerTudo();
 });
 
+// PipeMax — a suíte herdada mede o produto OFICIAL: a política da distribuição
+// (recursos retirados, identidade única) fica desligada aqui e só aqui. Os
+// testes `tests/unit/distro-*` a religam. Ver `politicaDaDistroAtiva`.
+process.env.DISTRO_COMPORTAMENTO_OFICIAL = "1";
+
 // PipeMax — funcionalidades por cliente (lib/distro/funcionalidades.ts). Nos
 // testes herdados do oficial, o banco é um falso que não conhece
 // `organization_modules`; sem isto, a leitura "falharia" e os automáticos

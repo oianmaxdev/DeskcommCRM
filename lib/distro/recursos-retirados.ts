@@ -160,6 +160,18 @@ export const RECURSOS_RETIRADOS: readonly RecursoRetirado[] = [
   },
 ];
 
+/**
+ * A política vale SEMPRE em produção, sem variável nenhuma. Só a suíte
+ * unitária herdada do oficial a desliga (`DISTRO_COMPORTAMENTO_OFICIAL=1` em
+ * `tests/setup/vitest.setup.ts`), para continuar medindo o produto oficial que
+ * ela descreve sem que cada versão nova traga dezenas de testes para reescrever;
+ * os testes `tests/unit/distro-*` religam e provam a política. No navegador a
+ * variável não existe (não é `NEXT_PUBLIC_`), então ali ela vale sempre.
+ */
+export function politicaDaDistroAtiva(): boolean {
+  return typeof process === "undefined" || process.env?.DISTRO_COMPORTAMENTO_OFICIAL !== "1";
+}
+
 /** `/app/agenda` cobre `/app/agenda` e `/app/agenda/...`, nunca `/app/agendamentos`. */
 function sobPrefixo(caminho: string, prefixo: string): boolean {
   return caminho === prefixo || caminho.startsWith(prefixo + "/");
@@ -173,6 +185,7 @@ function semConsulta(caminho: string): string {
 
 /** O recurso retirado que responde por este caminho, ou `null`. */
 export function rotaRetirada(caminho: string): { recurso: RecursoRetirado; tipo: "pagina" | "api" } | null {
+  if (!politicaDaDistroAtiva()) return null;
   const c = semConsulta(caminho);
   for (const recurso of RECURSOS_RETIRADOS) {
     if (recurso.apis.some((p) => sobPrefixo(c, p))) return { recurso, tipo: "api" };
@@ -188,31 +201,22 @@ export function hrefRetirado(href: string): boolean {
 
 const FERRAMENTAS_RETIRADAS = new Set(RECURSOS_RETIRADOS.flatMap((r) => r.ferramentas));
 export function ferramentaRetirada(nome: string): boolean {
-  return FERRAMENTAS_RETIRADAS.has(nome);
+  return politicaDaDistroAtiva() && FERRAMENTAS_RETIRADAS.has(nome);
 }
 
 const MODULOS_RETIRADOS = new Set(RECURSOS_RETIRADOS.flatMap((r) => r.modulos));
 export function moduloRetirado(modulo: string): boolean {
-  return MODULOS_RETIRADOS.has(modulo);
+  return politicaDaDistroAtiva() && MODULOS_RETIRADOS.has(modulo);
 }
 
 const OPCIONAIS_RETIRADOS = new Set(RECURSOS_RETIRADOS.flatMap((r) => r.recursosOpcionais));
 /** Linha da lista de Recursos opcionais que esta distribuição não oferece. */
 export function recursoOpcionalRetirado(r: { id: string; modulo?: string | null; href?: string | null }): boolean {
+  if (!politicaDaDistroAtiva()) return false;
   return OPCIONAIS_RETIRADOS.has(r.id) || (!!r.modulo && moduloRetirado(r.modulo)) || (!!r.href && hrefRetirado(r.href));
 }
 
 export function recursoRetirado(id: IdDoRecursoRetirado): boolean {
-  return RECURSOS_RETIRADOS.some((r) => r.id === id);
+  return politicaDaDistroAtiva() && RECURSOS_RETIRADOS.some((r) => r.id === id);
 }
 
-/**
- * Testes unitários que medem SÓ um recurso retirado e não têm o que provar
- * nesta distribuição (o recurso responde desligado por política). Excluídos em
- * `vitest.config.ts`; seguem no disco para o dia em que o recurso voltar. Só
- * entra aqui arquivo cujo assunto inteiro é retirado — teste misto se ajusta.
- */
-export const TESTES_DE_RECURSOS_RETIRADOS: readonly string[] = [
-  "lib/mcp/tools/propostas.test.ts", // ferramentas de proposta comercial do agente
-  "tests/unit/token-por-area/financeiro.test.ts", // rotas /api/v1/financeiro (comandas, fidelidade, parcelas)
-];

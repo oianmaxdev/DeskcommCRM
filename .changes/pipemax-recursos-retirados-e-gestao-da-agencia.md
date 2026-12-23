@@ -16,5 +16,8 @@ filtro pelas duas. A agência escolhe o plano do cliente entre os planos cadastr
 instalação e liga ou desliga Disparos em massa, Supervisor Comercial e Integração com a
 Meta por cliente; o servidor recusa o que não estiver liberado.
 
-Ação do operador: quem usava Agenda, Propostas, Telefonia, Prospecção ou Financeiro perde
-o acesso a essas telas ao atualizar. Exporte o que precisar antes.
+## Requer atenção
+
+Quem usava Agenda, Propostas, Telefonia, Prospecção ou Financeiro perde o acesso a essas
+telas ao atualizar. Os dados continuam no banco, mas sem tela para consultá-los: exporte o
+que precisar antes de atualizar.

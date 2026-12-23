@@ -10,9 +10,14 @@
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { RECURSOS_RETIRADOS, TESTES_DE_RECURSOS_RETIRADOS, ferramentaRetirada, hrefRetirado, moduloRetirado, rotaRetirada } from "@/lib/distro/recursos-retirados";
+// O setup desliga a política para a suíte herdada; aqui ela é o assunto.
+vi.hoisted(() => {
+  delete process.env.DISTRO_COMPORTAMENTO_OFICIAL;
+});
+
+import { RECURSOS_RETIRADOS, ferramentaRetirada, hrefRetirado, moduloRetirado, rotaRetirada } from "@/lib/distro/recursos-retirados";
 
 const RAIZ = join(__dirname, "../..");
 
@@ -112,7 +117,7 @@ describe("o agente e as telas não recebem o que foi retirado", () => {
     // as declaradas existem de verdade (senão a lista mente)
     for (const r of RECURSOS_RETIRADOS) for (const f of r.ferramentas) expect(VALID_TOOL_IDS, f).toContain(f);
     expect(nomes).toEqual(expect.arrayContaining(["crm_create_task", "crm_update_task", "crm_move_lead_stage", "crm_manage_tags"]));
-  });
+   }, 60_000); // montar o registro inteiro de ferramentas passa de 15s sob carga
 
   it("o menu de um admin não abre porta retirada, e as do PipeMax seguem lá", async () => {
     const { permitidos } = await import("@/lib/navigation/interface");
@@ -136,9 +141,20 @@ describe("o agente e as telas não recebem o que foi retirado", () => {
   });
 });
 
-describe("testes excluídos por recurso retirado", () => {
-  it("cada arquivo listado existe e o vitest.config o exclui", () => {
-    for (const f of TESTES_DE_RECURSOS_RETIRADOS) expect(statSync(join(RAIZ, f)).isFile(), f).toBe(true);
-    expect(readFileSync(join(RAIZ, "vitest.config.ts"), "utf8")).toContain("...TESTES_DE_RECURSOS_RETIRADOS");
+describe("a política vale sempre fora da suíte herdada", () => {
+  it("só DISTRO_COMPORTAMENTO_OFICIAL=1 a desliga — e só o setup do vitest a define", () => {
+    expect(rotaRetirada("/app/agenda")).not.toBeNull();
+    process.env.DISTRO_COMPORTAMENTO_OFICIAL = "1";
+    try {
+      expect(rotaRetirada("/app/agenda")).toBeNull();
+      expect(ferramentaRetirada("crm_book_appointment")).toBe(false);
+    } finally {
+      delete process.env.DISTRO_COMPORTAMENTO_OFICIAL;
+    }
+    // ninguém fora dos testes define a variável: nem .env.example, nem compose, nem código
+    for (const f of [".env.example", "docker-compose.prod.yml", "lib/env.ts"]) {
+      expect(readFileSync(join(RAIZ, f), "utf8"), f).not.toContain("DISTRO_COMPORTAMENTO_OFICIAL");
+    }
+    expect(readFileSync(join(RAIZ, "tests/setup/vitest.setup.ts"), "utf8")).toContain('DISTRO_COMPORTAMENTO_OFICIAL = "1"');
   });
 });

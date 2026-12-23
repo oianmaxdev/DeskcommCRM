@@ -23,15 +23,19 @@ const querySchema = z
 type Assinatura = { organization_id: string; plano_id: string; estado: string; trial_ate: string | null; cobranca_planos: { nome: string } | null };
 
 /** Só as organizações da carteira (vínculo direto). */
-async function idsDaCarteira(agenciaId: string): Promise<string[]> {
-  const { data } = await createAdminClient().from("agencia_clientes").select("organization_id").eq("agencia_id", agenciaId);
+async function idsDaCarteira(agenciaId: string): Promise<string[] | null> {
+  const { data, error } = await createAdminClient().from("agencia_clientes").select("organization_id").eq("agencia_id", agenciaId);
+  if (error) return null;
   return ((data ?? []) as Array<{ organization_id: string }>).map((r) => r.organization_id);
 }
 
-async function idsComAssinatura(agenciaId: string): Promise<string[]> {
-  const { data } = await createAdminClient().from("cobranca_assinaturas").select("organization_id").in("organization_id", await idsDaCarteira(agenciaId));
+async function idsComAssinatura(carteira: string[]): Promise<string[] | null> {
+  const { data, error } = await createAdminClient().from("cobranca_assinaturas").select("organization_id").in("organization_id", carteira);
+  if (error) return null;
   return ((data ?? []) as Array<{ organization_id: string }>).map((r) => r.organization_id);
 }
+
+const NENHUM = "00000000-0000-0000-0000-000000000000";
 
 async function assinaturasDe(ids: string[]): Promise<Map<string, Assinatura> | null> {
   if (ids.length === 0) return new Map();
@@ -67,15 +71,23 @@ export async function GET(req: NextRequest) {
   // toda. "Teste expirado" e "em teste" dividem o estado `trial` pela data.
   const agora = new Date();
   const c = input.data.comercial;
-  if (c === "sem_plano") consulta = consulta.not("id", "in", `(${(await idsComAssinatura(auth.org.orgId)).join(",") || "00000000-0000-0000-0000-000000000000"})`);
-  else if (c) {
-    let a = createAdminClient().from("cobranca_assinaturas").select("organization_id");
-    if (c === "em_teste") a = a.eq("estado", "trial").or(`trial_ate.is.null,trial_ate.gt.${agora.toISOString()}`);
-    else if (c === "teste_expirado") a = a.eq("estado", "trial").lte("trial_ate", agora.toISOString());
-    else a = a.eq("estado", c);
-    const { data: ids, error: e } = await a.in("organization_id", await idsDaCarteira(auth.org.orgId));
-    if (e) return fail("upstream_unavailable", "Não foi possível carregar os clientes.", 503, { requestId });
-    consulta = consulta.in("id", ((ids ?? []) as Array<{ organization_id: string }>).map((r) => r.organization_id).concat("00000000-0000-0000-0000-000000000000"));
+  if (c) {
+    const indisponivel = () => fail("upstream_unavailable", "Não foi possível carregar os clientes.", 503, { requestId });
+    const carteira = await idsDaCarteira(auth.org.orgId);
+    if (!carteira) return indisponivel();
+    if (c === "sem_plano") {
+      const com = await idsComAssinatura(carteira);
+      if (!com) return indisponivel();
+      consulta = consulta.in("id", carteira.filter((id) => !com.includes(id)).concat(NENHUM));
+    } else {
+      let a = createAdminClient().from("cobranca_assinaturas").select("organization_id");
+      if (c === "em_teste") a = a.eq("estado", "trial").or(`trial_ate.is.null,trial_ate.gt.${agora.toISOString()}`);
+      else if (c === "teste_expirado") a = a.eq("estado", "trial").lte("trial_ate", agora.toISOString());
+      else a = a.eq("estado", c);
+      const { data: ids, error: e } = await a.in("organization_id", carteira);
+      if (e) return indisponivel();
+      consulta = consulta.in("id", ((ids ?? []) as Array<{ organization_id: string }>).map((r) => r.organization_id).concat(NENHUM));
+    }
   }
   const [clientes, vinculos, configuracao] = await Promise.all([
     consulta,

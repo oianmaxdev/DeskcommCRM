@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { createClient } from "@supabase/supabase-js";
 import { esperarARevelacaoNasCargas, test, expect, type BrowserContext, type Page, type Request } from "./helpers/test";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
+import { recursoRetirado } from "../../lib/distro/recursos-retirados";
 const credentials=credenciaisSupabaseDeTeste();
 const db=createClient(credentials.url,credentials.serviceRole,{auth:{persistSession:false}});
 const password=`Local-${randomUUID()}!`;
@@ -147,6 +148,12 @@ test("suporte mantém identidade, opera B e encerra sem misturar A; readonly/exp
   await expect.poll(async()=> (await db.from("contacts").select("name").eq("id",contacts[1]).single()).data?.name).toBe(`Editado B ${suffix}`);
   await expect.poll(async()=> (await db.from("api_audit_log").select("metadata,actor_user_id").eq("organization_id",orgs[1]).eq("actor_user_id",actor).eq("resource_id",contacts[1]).order("created_at",{ascending:false}).limit(1)).data?.[0]?.metadata?.support_session_id).toBeTruthy();
   await page.screenshot({path:"evidence/comunidade-360/suporte-full-edita-b.png"});
+  // PipeMax: Agenda retirada — o API responde 410 até sob suporte full; a edição
+  // auditada de B segue provada pelo contato acima.
+  if (recursoRetirado("agenda")) {
+   const retirada=await page.request.post("/api/v1/agenda/tipos",{data:{name:`Tipo suporte ${suffix}`}});
+   expect(retirada.status()).toBe(410);
+  } else {
   const typeCreate=await page.request.post("/api/v1/agenda/tipos",{data:{name:`Tipo suporte ${suffix}`,duration_minutes:30,category:"outro",location_kind:"in_person"}});
   expect(typeCreate.status()).toBe(201);
   const typeId=(await typeCreate.json()).data.id;
@@ -155,6 +162,7 @@ test("suporte mantém identidade, opera B e encerra sem misturar A; readonly/exp
   for(const action of ["agenda.tipo_criado","agenda.tipo_alterado","agenda.tipo_desativado"]){
    const auditRow=(await db.from("api_audit_log").select("actor_user_id,metadata").eq("organization_id",orgs[1]).eq("resource_id",typeId).eq("action",action).single()).data;
    expect(auditRow?.actor_user_id).toBe(actor);expect(auditRow?.metadata?.support_session_id).toBeTruthy();
+  }
   }
   const reconnect=await page.request.post(`/api/v1/channel-sessions/${channels[1]}/reconnect`,{data:{}});
   expect(reconnect.status()).toBe(200);

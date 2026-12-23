@@ -9,7 +9,6 @@ import { MAX_MEDIA_BYTES } from "./lib/messaging/media/types";
  *  - Initial bundle /app/inbox < 250KB gzipped
  */
 const nextConfig: NextConfig = {
-  typescript: { ignoreBuildErrors: true }, // LOCAL-ONLY (prova visual; tipos verificados no CI)
   // Self-host: gera .next/standalone pro container Docker (node server.js) — é
   // o que o estágio `runner` do Dockerfile copia, então é o modo de build deste
   // repositório. O ramo de `process.env.VERCEL` é resíduo defensivo, não um modo

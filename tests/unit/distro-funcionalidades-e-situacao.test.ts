@@ -14,7 +14,7 @@ vi.hoisted(() => {
   delete process.env.DISTRO_COMPORTAMENTO_OFICIAL;
 });
 
-import { FUNCIONALIDADES_POR_CLIENTE, funcionalidadeDaApi, funcionalidadeDaPagina, funcionalidadesLigadas } from "@/lib/distro/funcionalidades";
+import { FUNCIONALIDADES_POR_CLIENTE, funcionalidadeDaApi, funcionalidadeDaPagina, funcionalidadesLigadas, marcasForaDoPlano, portaForaDoPlano } from "@/lib/distro/funcionalidades";
 import { situacaoComercial, situacaoDoAcesso } from "@/lib/distro/situacao-comercial";
 import { rotaRetirada } from "@/lib/distro/recursos-retirados";
 
@@ -71,6 +71,42 @@ describe("funcionalidades por cliente", () => {
     expect(ler("lib/campanhas/rodada.ts")).toContain('orgsSemFuncionalidade(admin, "disparos")');
     expect(ler("app/api/v1/cron/supervisor-comercial/route.ts")).toContain('orgsSemFuncionalidade(admin, "supervisor")');
     expect(ler("lib/conversoes/envio.handler.ts")).toContain('ligadas.includes("meta")');
+  });
+});
+
+describe("porta fora do plano: menu e acesso direto", () => {
+  it("a marca só nasce de funcionalidade desligada, e leitura que falhou não esconde nada", () => {
+    expect(marcasForaDoPlano(new Set(["pipemax_disparos"]))).toEqual(["fora_do_plano:disparos"]);
+    expect(marcasForaDoPlano(new Set())).toEqual([]);
+    expect(marcasForaDoPlano(null)).toEqual([]);
+    expect(portaForaDoPlano("/app/campaigns", ["telefonia", "fora_do_plano:disparos"])).toBe(true);
+    expect(portaForaDoPlano("/app/campaigns/novo", ["fora_do_plano:disparos"])).toBe(true);
+    expect(portaForaDoPlano("/app/campaigns", ["telefonia"])).toBe(false);
+    expect(portaForaDoPlano("/app/inbox", ["fora_do_plano:disparos"])).toBe(false);
+    expect(portaForaDoPlano("/app/campaigns", undefined)).toBe(false);
+  });
+
+  it("menu, hub, ⌘K e barra do celular (todos via permitidos) perdem Campanhas só no cliente sem Disparos", async () => {
+    const { permitidos } = await import("@/lib/navigation/interface");
+    const { hubSections, searchable } = await import("@/lib/navigation/registry");
+    const hrefs = (c: readonly string[]) => permitidos(false, "admin", undefined, c as never).map((d) => d.href as string);
+    expect(hrefs([])).toContain("/app/campaigns");
+    expect(hrefs(["fora_do_plano:disparos"])).not.toContain("/app/campaigns");
+    expect(hrefs(["fora_do_plano:disparos"])).toEqual(expect.arrayContaining(["/app/inbox", "/app/kanban", "/app/tasks"]));
+    const doHub = (c: readonly string[]) => hubSections("crm", false, "admin", undefined, undefined, c as never).flatMap((s) => s.items.map((i) => i.href as string));
+    expect(doHub([])).toContain("/app/campaigns");
+    expect(doHub(["fora_do_plano:disparos"])).not.toContain("/app/campaigns");
+    expect(searchable(false, "admin", undefined, undefined, ["fora_do_plano:disparos"] as never).map((d) => d.href)).not.toContain("/app/campaigns");
+  });
+
+  it("o layout de /app gera as marcas e o de /app/campaigns troca a tela pelo aviso", () => {
+    const app = ler("app/app/layout.tsx");
+    expect(app).toContain("modulosDesligadosDoCliente(admin, activeOrg.orgId)");
+    expect(app).toContain("marcasForaDoPlano(foraDoPlano)");
+    expect(ler("lib/navigation/interface.ts")).toContain("!portaForaDoPlano(d.href, capacidades)");
+    const camp = ler("app/app/campaigns/layout.tsx");
+    expect(camp).toContain('desligados?.has("pipemax_disparos")');
+    expect(camp).toContain('<ForaDoPlano funcionalidade="disparos" />');
   });
 });
 

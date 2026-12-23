@@ -14,7 +14,9 @@ O Portal de parceiros mostra a situação comercial de cada cliente (em teste, t
 expirado, ativo, em atraso, cancelado, sem plano) separada da situação do acesso, com
 filtro pelas duas. A agência escolhe o plano do cliente entre os planos cadastrados na
 instalação e liga ou desliga Disparos em massa, Supervisor Comercial e Integração com a
-Meta por cliente; o servidor recusa o que não estiver liberado.
+Meta por cliente; o servidor recusa o que não estiver liberado. Sem Disparos em massa, a
+entrada Campanhas some do menu, do hub e da busca, e quem abre o endereço direto vê um
+aviso de que a funcionalidade não faz parte do plano, em vez da tela de campanhas.
 
 ## Requer atenção
 

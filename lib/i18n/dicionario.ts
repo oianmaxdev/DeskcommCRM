@@ -52,6 +52,12 @@ type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>
 
 export const DICIONARIO: Traducoes = {
   // PipeMax — portal de parceiros e funcionalidades por cliente
+  "Campanhas não estão liberadas para esta empresa": { es: "Las campañas no están habilitadas para esta empresa" },
+  "O Supervisor Comercial não está liberado para esta empresa": { es: "El Supervisor Comercial no está habilitado para esta empresa" },
+  "A integração com a Meta não está liberada para esta empresa": { es: "La integración con Meta no está habilitada para esta empresa" },
+  "O plano desta empresa não inclui esta funcionalidade. Para usá-la, fale com a agência responsável pelo seu PipeMax.": { es: "El plan de esta empresa no incluye esta funcionalidad. Para usarla, habla con la agencia responsable de tu PipeMax." },
+  "Ir para o Inbox": { es: "Ir al Inbox" },
+  "Seus contatos, conversas e funis continuam disponíveis normalmente.": { es: "Tus contactos, conversaciones y embudos siguen disponibles normalmente." },
   "Situação comercial": { es: "Situación comercial" },
   "Em teste": { es: "En prueba" },
   "Teste expirado": { es: "Prueba vencida" },

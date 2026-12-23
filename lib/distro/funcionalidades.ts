@@ -20,7 +20,8 @@
  *   funcionalidade desligada responde 403 `feature_not_in_plan`.
  * - Os automáticos que agem sozinhos: cron de campanhas, rodada do Supervisor e
  *   envio de conversões — cada um pula a organização que não tem a funcionalidade.
- * - O menu esconde a porta (`paginas`).
+ * - O menu esconde a porta (`paginas`) via `portaForaDoPlano` em `permitidos()`,
+ *   e `/app/campaigns` troca a tela pelo aviso de fora do plano (layout próprio).
  *
  * Só dados e funções puras aqui; a leitura do banco está em `funcionalidades-do-cliente.ts`.
  */
@@ -83,4 +84,31 @@ export function funcionalidadeDaPagina(caminho: string): Funcionalidade | null {
 /** Do conjunto de módulos DESLIGADOS da organização, quais funcionalidades ela tem. */
 export function funcionalidadesLigadas(desligados: ReadonlySet<string>): IdDaFuncionalidade[] {
   return FUNCIONALIDADES_POR_CLIENTE.filter((f) => !desligados.has(f.modulo)).map((f) => f.id);
+}
+
+/**
+ * Porta de tela fora do plano, para o MENU (lateral, hub, ⌘K, barra do celular).
+ *
+ * O menu de todas essas superfícies sai de `permitidos()`, que recebe por
+ * organização só a lista de capacidades (`activeOrg.capacidades_ligadas`). Em
+ * vez de abrir um parâmetro novo em seis funções e cinco componentes herdados
+ * do oficial — cada um, conflito na próxima versão —, o layout de `/app`
+ * acrescenta a essa lista uma marca `fora_do_plano:<id>` por funcionalidade
+ * desligada, e `permitidos()` pergunta aqui. Os demais leitores da lista só
+ * fazem `includes("telefonia")`, então a marca não muda nada para eles.
+ *
+ * Leitura que falhou não gera marca: a tela abre e a API decide (403
+ * `feature_not_in_plan`) — `funcionalidades-do-cliente.ts`.
+ */
+export type MarcaForaDoPlano = `fora_do_plano:${IdDaFuncionalidade}`;
+
+export function marcasForaDoPlano(desligados: ReadonlySet<string> | null): MarcaForaDoPlano[] {
+  if (!desligados) return [];
+  return FUNCIONALIDADES_POR_CLIENTE.filter((f) => desligados.has(f.modulo)).map((f) => `fora_do_plano:${f.id}` as const);
+}
+
+export function portaForaDoPlano(href: string, capacidades?: readonly string[]): boolean {
+  if (!capacidades || capacidades.length === 0) return false;
+  const f = funcionalidadeDaPagina(href);
+  return f !== null && capacidades.includes(`fora_do_plano:${f.id}`);
 }

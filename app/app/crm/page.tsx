@@ -6,7 +6,9 @@ import { logger } from "@/lib/logger";
 import type { ExtensionGuideView } from "@/lib/extensions/view";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { modulosLigados } from "@/lib/instalacao/modulos";
-import { capacidadesDaOrganizacao } from "@/lib/organizacao/capacidades";
+import { capacidadesDaOrganizacao, type CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
+import { marcasForaDoPlano } from "@/lib/distro/funcionalidades";
+import { modulosDesligadosDoCliente } from "@/lib/distro/funcionalidades-do-cliente";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -51,8 +53,15 @@ export default async function CrmHubPage() {
     }
   }
 
+  // PipeMax: o hub lê as capacidades por conta própria (não passa pelo layout),
+  // então recebe aqui as mesmas marcas de fora do plano que o menu lateral.
   const capacidadesLigadas = activeOrg
-    ? await capacidadesDaOrganizacao(createAdminClient(), activeOrg.orgId)
+    ? [
+        ...(await capacidadesDaOrganizacao(createAdminClient(), activeOrg.orgId)),
+        ...(marcasForaDoPlano(
+          await modulosDesligadosDoCliente(createAdminClient(), activeOrg.orgId),
+        ) as readonly string[] as readonly CapacidadeDaOrganizacao[]),
+      ]
     : [];
 
   return (

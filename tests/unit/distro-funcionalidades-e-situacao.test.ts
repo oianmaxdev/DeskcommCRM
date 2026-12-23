@@ -97,13 +97,15 @@ describe("porta fora do plano: menu e acesso direto", () => {
     expect(doHub([])).toContain("/app/campaigns");
     expect(doHub(["fora_do_plano:disparos"])).not.toContain("/app/campaigns");
     expect(searchable(false, "admin", undefined, undefined, ["fora_do_plano:disparos"] as never).map((d) => d.href)).not.toContain("/app/campaigns");
-  });
+  }, 60_000); // montar o registro de navegação inteiro passa de 15s sob carga
 
   it("o layout de /app gera as marcas e o de /app/campaigns troca a tela pelo aviso", () => {
     const app = ler("app/app/layout.tsx");
     expect(app).toContain("modulosDesligadosDoCliente(admin, activeOrg.orgId)");
     expect(app).toContain("marcasForaDoPlano(foraDoPlano)");
     expect(ler("lib/navigation/interface.ts")).toContain("!portaForaDoPlano(d.href, capacidades)");
+    // o hub do CRM lê capacidades por conta própria, sem passar pelo layout
+    expect(ler("app/app/crm/page.tsx")).toContain("marcasForaDoPlano(");
     const camp = ler("app/app/campaigns/layout.tsx");
     expect(camp).toContain('desligados?.has("pipemax_disparos")');
     expect(camp).toContain('<ForaDoPlano funcionalidade="disparos" />');

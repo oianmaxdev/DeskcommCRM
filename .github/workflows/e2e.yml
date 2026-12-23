@@ -1354,7 +1354,6 @@ jobs:
         jev-followup.spec.ts
         buffer-ssr-caixa-orfa.spec.ts
         contadores-do-menu.spec.ts
-        honorarios-instalar-e-pagar.spec.ts
         reenvio-pelo-celular.spec.ts
 
       # ─── PARTE 6 — nasceu em 2026-09-28, e o orçamento de 24 min a pediu ───
@@ -1598,8 +1597,10 @@ jobs:
       # a regra segue provada em tests/unit/aba-e-cookie-escrita-recusada.test.ts),
       # agente-marca-consulta e admin-credencial-google (Agenda), aparencia-templates
       # (Aparência por empresa saiu: identidade única) e comercial-no-celular
-      # (propostas e financeiro no mesmo percurso).
+      # (propostas e financeiro no mesmo percurso). honorarios-instalar-e-pagar
+      # lança no caixa do Financeiro, que saiu junto.
       FORA_DO_CI: >-
+        honorarios-instalar-e-pagar.spec.ts
         qa-l12-agente-ia.spec.ts
         aba-e-cookie-divergentes.spec.ts
         agente-marca-consulta.spec.ts

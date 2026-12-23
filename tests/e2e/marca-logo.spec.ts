@@ -77,6 +77,7 @@ import { esperarARevelacaoNasCargas, test, expect, type Page, type Browser, type
 import { generateTotp, msUntilNextTotpWindow } from "./utils/totp";
 import { TAMANHO_MAXIMO_DO_LOGO } from "@/lib/branding/logo";
 import { lerPng, montarPng, ruidoQuantizado } from "../helpers/png-sintetico";
+import { identidadeFixaDaInstalacao } from "../../lib/distro/identidade";
 
 const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
 const EVIDENCIA = path.join(process.cwd(), "evidence", "marca-logo");
@@ -951,6 +952,8 @@ test.describe("o logo subido pela tela chega à tela", () => {
     page,
     browser,
   }) => {
+    // PipeMax: identidade única da instalação — o logo da empresa não tem efeito.
+    test.skip(identidadeFixaDaInstalacao(), "identidade fixa (lib/distro/identidade.ts)");
     // ── AS DUAS PRECONDIÇÕES DESTE CASO, MONTADAS AQUI (issue #306) ───────────
     // (a) A EMPRESA com logo: é o que este caso mede na barra, e quem sobe é o
     //     `admin` do tenant, na tela dele.
@@ -998,6 +1001,8 @@ test.describe("o logo subido pela tela chega à tela", () => {
   });
 
   test("(4) SVG renomeado para .png é recusado pelos BYTES, com a razão dita", async ({ page }) => {
+    // PipeMax: identidade única da instalação — o logo da empresa não tem efeito.
+    test.skip(identidadeFixaDaInstalacao(), "identidade fixa (lib/distro/identidade.ts)");
     // ── A PRECONDIÇÃO QUE ESTE CASO MONTA PARA SI MESMO (issue #306) ──────────
     // Até esta mudança o caso (4) começava asseverando o logo que o caso (3)
     // tinha subido, e a reprovação saía exatamente assim — no relato do autor da
@@ -1067,6 +1072,8 @@ test.describe("o logo subido pela tela chega à tela", () => {
   });
 
   test("(5) remover devolve o logo da camada de baixo", async ({ page, browser }) => {
+    // PipeMax: identidade única da instalação — o logo da empresa não tem efeito.
+    test.skip(identidadeFixaDaInstalacao(), "identidade fixa (lib/distro/identidade.ts)");
     // ── AS DUAS PRECONDIÇÕES DESTE CASO, MONTADAS AQUI (issue #306) ───────────
     // "Devolve o logo da camada de baixo" precisa das DUAS camadas: a de cima,
     // para haver o que remover, e a de baixo, para haver o que aparecer no lugar.

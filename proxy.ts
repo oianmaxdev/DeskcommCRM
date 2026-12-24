@@ -5,6 +5,7 @@ import { env } from "@/lib/env";
 import { fetchDoServidor } from "@/lib/supabase/fetch-do-servidor";
 import { urlDoSupabaseNoServidor } from "@/lib/supabase/url-do-servidor";
 import { isPublicPath } from "@/lib/auth/public-paths";
+import { rotaRetirada } from "@/lib/distro/recursos-retirados";
 import { CAMINHO_DO_TUNEL, recusaDoTunelDoSentry } from "@/lib/sentry/tunel";
 import { respostaDePonte } from "@/lib/auth/ponte-de-volta";
 import { safeNext } from "@/lib/auth/safe-next";
@@ -52,6 +53,18 @@ export async function proxy(request: NextRequest) {
   const response = NextResponse.next({ request: { headers: request.headers } });
 
   const { pathname, search } = request.nextUrl;
+  // Distribuição: recurso retirado (lib/distro/recursos-retirados.ts). Antes de
+  // qualquer outra decisão, para valer também a token, cron e rota pública.
+  const retirada = rotaRetirada(pathname);
+  if (retirada) {
+    if (retirada.tipo === "api") {
+      return NextResponse.json(
+        { error: { code: "feature_removed", message: `${retirada.recurso.nome} não faz parte desta instalação.` } },
+        { status: 410, headers: { "x-request-id": requestId, "cache-control": "no-store" } },
+      );
+    }
+    return NextResponse.redirect(new URL("/app", request.url));
+  }
   // Sob `/api/`, o `X-Request-Id` da RESPOSTA é de `ok()`/`fail()`: é o id que a
   // rota grava no log e no audit. Cabeçalho posto aqui VENCE o da rota — o Next
   // só acrescenta o da rota quando o do middleware não existe — e o `ID:` que a

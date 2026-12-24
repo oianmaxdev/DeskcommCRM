@@ -235,3 +235,26 @@ const { esquecerTudo } = await import("@/lib/auth/cache-curto");
 beforeEach(() => {
   esquecerTudo();
 });
+
+// PipeMax — a suíte herdada mede o produto OFICIAL: a política da distribuição
+// (recursos retirados, identidade única) fica desligada aqui e só aqui. Os
+// testes `tests/unit/distro-*` a religam. Ver `politicaDaDistroAtiva`.
+process.env.DISTRO_COMPORTAMENTO_OFICIAL = "1";
+
+// PipeMax — funcionalidades por cliente (lib/distro/funcionalidades.ts). Nos
+// testes herdados do oficial, o banco é um falso que não conhece
+// `organization_modules`; sem isto, a leitura "falharia" e os automáticos
+// fechariam (é o comportamento certo em produção). O padrão aqui é o do
+// produto: ausência de linha = tudo liberado. Quem testa a política de verdade
+// chama `vi.unmock("@/lib/distro/funcionalidades-do-cliente")`.
+import { vi } from "vitest";
+vi.mock("@/lib/distro/funcionalidades-do-cliente", async () => {
+  const { FUNCIONALIDADES_POR_CLIENTE } = await import("@/lib/distro/funcionalidades");
+  const todas = FUNCIONALIDADES_POR_CLIENTE.map((f) => f.id);
+  return {
+    modulosDesligadosDoCliente: async () => new Set<string>(),
+    funcionalidadesDoCliente: async () => [...todas],
+    clienteTemFuncionalidade: async () => true,
+    orgsSemFuncionalidade: async () => new Set<string>(),
+  };
+});

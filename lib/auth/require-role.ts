@@ -28,6 +28,7 @@ import type { NextResponse } from "next/server";
 
 import { fail, type ApiError } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { funcionalidadeForaDoPlano } from "@/lib/distro/funcionalidade-fora-do-plano";
 import { CODIGO_ORG_DIVERGENTE, HEADER_ORG_DA_ABA } from "@/lib/auth/org-da-aba";
 import { loadAuthUser, mfaEmDivida, mfaEmDividaEstrita, orgAtivaSemPortao } from "@/lib/auth/server";
 import {
@@ -255,6 +256,13 @@ export async function requireRole(min: Role, opts: RequireRoleOpts = {}): Promis
   if (!permiteOrgSuspensa && !ehOperante(org.org_status)) {
     return { ok: false, response: orgSuspensa(user, requestId) };
   }
+
+  // PipeMax: funcionalidade que a agência não liberou para este cliente
+  // (lib/distro/funcionalidades.ts). Só consulta o banco quando o caminho é de
+  // uma funcionalidade; vale também para o dono da instalação, porque é do
+  // plano do CLIENTE. Leitura que falha não vira recusa (abre para a tela).
+  const recusaDoPlano = await funcionalidadeForaDoPlano(org.orgId, user.idioma, requestId);
+  if (recusaDoPlano) return { ok: false, response: recusaDoPlano };
 
   if (user.is_platform_admin && !user.support && allowPlatformAdmin !== false) {
     if (allowPlatformAdmin === "leitura") return { ok: true, user, org };

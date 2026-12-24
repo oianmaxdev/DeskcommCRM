@@ -16,6 +16,7 @@ import { TemplatesParceiroClient } from "./TemplatesParceiroClient";
 import { TelefoniaClient } from "./TelefoniaClient";
 import { useT } from "@/hooks/i18n/useT";
 import { rotaDeTemplates } from "@/lib/channels/templates-fonte";
+import { recursoRetirado } from "@/lib/distro/recursos-retirados";
 
 /**
  * Conexões — TODOS os canais em um lugar só.
@@ -128,9 +129,9 @@ export function ConexoesShell({
             porque no dia em que houver um segundo parceiro esta aba não muda.
             Aqui fica o CONCEITO; lá dentro o cartão diz de quem se trata. */}
         <TabsTrigger value="parceiro">{t("Provedor parceiro")}</TabsTrigger>
-        <TabsTrigger value="telefonia">{t("Telefone")}</TabsTrigger>
+        {!recursoRetirado("telefonia") && <TabsTrigger value="telefonia">{t("Telefone")}</TabsTrigger>}
         <TabsTrigger value="sociais">{t("Redes sociais")}</TabsTrigger>
-        <TabsTrigger value="voz">{t("Chamada de voz")}</TabsTrigger>
+        {!recursoRetirado("telefonia") && <TabsTrigger value="voz">{t("Chamada de voz")}</TabsTrigger>}
         {graphParceiro && <TabsTrigger value="graph">{graphParceiro.label}</TabsTrigger>}
         {bot && <TabsTrigger value="bot">{bot.label}</TabsTrigger>}
         {chat && <TabsTrigger value="chat">{chat.label}</TabsTrigger>}

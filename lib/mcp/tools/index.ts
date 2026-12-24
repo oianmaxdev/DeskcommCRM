@@ -10,6 +10,7 @@
  *  `apenasHumano` no catálogo — nunca alcançável pelo agente publicado).
  */
 import type { McpToolDefinition } from "../types";
+import { ferramentaRetirada } from "@/lib/distro/recursos-retirados";
 import { amigoTools } from "./amigo";
 import { TOOL_CATALOG, VALID_TOOL_IDS } from "./catalog";
 import { crmSearchContacts, crmGetContact, crmProposeContactField, crmUpdateContact } from "./contacts";
@@ -125,7 +126,7 @@ import { crmSaveLeadDiagnosis } from "./diagnostico";
 // definicoes heterogeneas em array unico exige apagar o input shape no
 // nivel do array — o server core ja recebe args como `Record<string,
 // unknown>` e cada handler valida no Zod do registerTool.
-export const allTools: ReadonlyArray<McpToolDefinition> = [
+const todasAsFerramentas: ReadonlyArray<McpToolDefinition> = [
   // módulo opcional `amigo` — fora do catálogo quando desligado (`deModuloDesligado`)
   ...amigoTools,
   // read
@@ -247,6 +248,10 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   // handoff (special)
   crmRequestHumanHandoff,
 ] as unknown as ReadonlyArray<McpToolDefinition>;
+
+// Distribuição: ferramenta de recurso retirado (lib/distro/recursos-retirados.ts)
+// não chega ao agente, ao servidor MCP nem à tela de capacidades.
+export const allTools: ReadonlyArray<McpToolDefinition> = todasAsFerramentas.filter((t) => !ferramentaRetirada(t.name));
 
 // Sanity: catalogo estatico (importavel por client) deve cobrir 1:1 os handlers.
 // Erro em dev se alguem adicionar handler sem atualizar catalog.ts.

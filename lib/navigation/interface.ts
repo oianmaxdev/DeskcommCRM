@@ -4,6 +4,8 @@ import { ROLE_RANK, type Role } from "@/lib/auth/types";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 import { NAV_CATALOG, type NavMetadata, type NavDestinationId } from "./catalogo";
+import { hrefRetirado } from "@/lib/distro/recursos-retirados";
+import { portaForaDoPlano } from "@/lib/distro/funcionalidades";
 
 const ids = NAV_CATALOG.map((d) => d.href);
 /**
@@ -146,7 +148,7 @@ export function permitidos(
 ): NavMetadata[] {
   return (NAV_CATALOG as readonly NavMetadata[]).filter(
     (d) =>
-      !d.agenciaOnly && canSee(d, platform, role) &&
+      !d.agenciaOnly && !hrefRetirado(d.href) && !portaForaDoPlano(d.href, capacidades) && canSee(d, platform, role) &&
       (!modulos || !d.modulo || modulos.includes(d.modulo)) &&
       (!capacidades || !d.capacidade || capacidades.includes(d.capacidade)),
   );

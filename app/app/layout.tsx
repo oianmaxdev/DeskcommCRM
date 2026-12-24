@@ -28,7 +28,9 @@ import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { modulosLigados } from "@/lib/instalacao/modulos";
-import { capacidadesLigadas } from "@/lib/organizacao/capacidades";
+import { capacidadesLigadas, type CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
+import { marcasForaDoPlano } from "@/lib/distro/funcionalidades";
+import { modulosDesligadosDoCliente } from "@/lib/distro/funcionalidades-do-cliente";
 import { modulosNaTela } from "@/lib/extensions/modulos-na-tela";
 import { telefoniaEmUso } from "@/lib/telefonia/em-uso";
 import { ehOperante } from "@/lib/organizacao/operante";
@@ -147,7 +149,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
      *    aplica. Vigiado por
      *    `tests/unit/faixa-respeita-os-canais-do-atendente.test.tsx`.
      */
-    const [orgRes, conexoes, isEnrolled, mfaRequired, modulos, telefonia, conectados] = await Promise.all([
+    const [orgRes, conexoes, isEnrolled, mfaRequired, modulos, telefonia, conectados, foraDoPlano] = await Promise.all([
       admin
         .from("organizations")
         .select("onboarded_at, status, settings, timezone")
@@ -174,6 +176,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       modulosNaTela(activeOrg.orgId, user.idioma ? { locale: user.idioma } : {}).catch(
         (): Awaited<ReturnType<typeof modulosNaTela>> => [],
       ),
+      // PipeMax: funcionalidades que a agência desligou para esta empresa. `null`
+      // (não leu) não esconde nada — a API segue decidindo.
+      modulosDesligadosDoCliente(admin, activeOrg.orgId),
     ]);
 
     const orgRow = orgRes.data;
@@ -250,7 +255,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       cliente_pela_venda: clientePelaVendaLigado(orgRow?.settings),
       modulos_ligados: modulos,
       // Mesma linha de `settings` já lida acima — nenhuma consulta a mais.
-      capacidades_ligadas: capacidadesLigadas(orgRow?.settings, modulos, telefonia),
+      // PipeMax: + uma marca por funcionalidade fora do plano, que `permitidos()`
+      // usa para tirar a porta do menu (`lib/distro/funcionalidades.ts`).
+      capacidades_ligadas: [
+        ...capacidadesLigadas(orgRow?.settings, modulos, telefonia),
+        ...(marcasForaDoPlano(foraDoPlano) as readonly string[] as readonly CapacidadeDaOrganizacao[]),
+      ],
       // Só slug e título descem ao navegador; o endereço do serviço fica no servidor.
       modulos_conectados: conectados.map((m) => ({ slug: m.slug, titulo: m.titulo })),
     };

@@ -49,6 +49,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type pg from "pg";
 
 import { logger } from "@/lib/logger";
+import { moduloRetirado } from "@/lib/distro/recursos-retirados";
 
 /**
  * `banco_externo`, `fluxos_atendimento`, `propostas`, `crm_b2b`, `cobranca`, `login_codex`, `setores`, `avisos`, `conferir_whatsapp`, `mcp_por_agente`, `cold_call`, `status_whatsapp`, `painel_atendimento`, `reservas_de_lugar`, `link_de_pagamento`, `canal_bot`, `canal_webchat`, `campanha_por_email`, `revisao_por_km`, `agencias` e `catalogo_por_feed` ligam/desligam por uma linha em `platform_config`
@@ -330,7 +331,8 @@ export async function modulosLigados(
   // de TABELA não dependem desta leitura e seguem a instalação, como hoje.
   const desligados = daEmpresa === null ? null : daEmpresa.ok ? daEmpresa.desligados : "todos";
   const flags = desligados === "todos" ? [] : porFlag.filter((m) => !desligados?.has(m));
-  return [...flags, ...porTabela];
+  // Distribuição: módulo retirado nunca liga (lib/distro/recursos-retirados.ts).
+  return [...flags, ...porTabela].filter((m) => !moduloRetirado(m));
 }
 
 /**

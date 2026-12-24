@@ -822,7 +822,6 @@ jobs:
         followup-linguagem.spec.ts followup-ramos.spec.ts
         wizard-do-funcionario.spec.ts mfa-opcional.spec.ts inbox-responder-citando.spec.ts
         mfa-dispositivo-confiavel.spec.ts
-        agenda-tela-do-produto.spec.ts
         notificacoes-diz-o-que-falta.spec.ts
         notificacoes-cada-tipo-no-push.spec.ts
         notificacoes-tela-bloqueada.spec.ts
@@ -839,9 +838,6 @@ jobs:
         relatorio-de-atividades.spec.ts
         canal-mudo-avisa-na-central.spec.ts
         qa-l12-troca-de-funil.spec.ts
-        qa-l12-agente-ia.spec.ts
-        prospeccao-auditoria-do-site.spec.ts
-        prospeccao-por-planilha.spec.ts
       # ⚠️ A ORDEM DESTA LISTA NÃO DECIDE A ORDEM DE EXECUÇÃO. O Playwright
       # ordena os arquivos por CAMINHO, não pela ordem em que são passados na
       # linha de comando. Medido no run 31838253496: `marca-logo.spec.ts` estava
@@ -931,15 +927,6 @@ jobs:
       # Pior caso 1092 s + 53 s da jornada (medida em 27/10) contra orçamento de 1440 s.
       SPECS_PARTE_2: >-
         conta-resend-da-organizacao.spec.ts
-        agente-marca-consulta.spec.ts
-        agenda-marcar-pela-tela.spec.ts
-        agenda-remarcar-e-cancelar.spec.ts
-        agenda-tipos-de-agendamento.spec.ts
-        cliente-pela-agenda.spec.ts
-        agenda-dia-desenhado-na-virada-do-mes.spec.ts
-        agenda-grade-interativa.spec.ts
-        agenda-papel-de-leitura.spec.ts
-        agenda-busca-cliente-pelo-nome-do-perfil.spec.ts
         agente-organiza-operacao.spec.ts
         central-de-avisos-capacidades.spec.ts
         escalacao-ciclo.spec.ts
@@ -954,22 +941,11 @@ jobs:
         gatilho-de-caso.spec.ts
         conversa-do-caso.spec.ts
         aviso-de-caso-no-whatsapp.spec.ts
-        agenda-ocupacao-do-google-na-grade.spec.ts
-        agenda-ocupacao-do-google-no-historico.spec.ts
         followup-publicado-abre-no-construtor.spec.ts
         automacao-diz-a-verdade.spec.ts
         acervo-de-conhecimento.spec.ts
-        agenda-kit-visual.spec.ts
-        agenda-conectar-google.spec.ts
-        agenda-painel-cabe-na-tela.spec.ts
         celular-cabe-na-tela.spec.ts
         modelos-cabem-em-375.spec.ts
-        agenda-ver-na-agenda.spec.ts
-        agenda-escopo-da-organizacao.spec.ts
-        aba-e-cookie-divergentes.spec.ts
-        agenda-caminho-ate-os-horarios.spec.ts
-        agenda-google-volta-do-consentimento.spec.ts
-        agenda-google-volta-nao-desloga.spec.ts
         menu-por-empresa-e-a-porta-de-volta.spec.ts
         icone-da-aba.spec.ts
       # `moeda-da-organizacao` entrou na PARTE_2 em 2026-09-04, ao lado de
@@ -1179,8 +1155,6 @@ jobs:
         roteamento-por-canal.spec.ts
         whatsapp-pareamento-por-codigo.spec.ts
         central-avisos-destino.spec.ts
-        agenda-google-sync.spec.ts
-        agenda-servicos.spec.ts
         passagem-com-contexto.spec.ts
         pipelines-gestao.spec.ts
         qa-agente-usa-as-maos.spec.ts
@@ -1202,12 +1176,9 @@ jobs:
         email-da-instalacao-pela-tela.spec.ts
         central-avisos-resolver-em-lote.spec.ts
         central-por-gravidade.spec.ts
-        voz-desligada-por-padrao.spec.ts
-        voz-primeiro-pareamento.spec.ts
         qa-titulos-das-telas.spec.ts
         qa-equipe-pinta-na-hora.spec.ts
         qa-sugestao-rejeitada-e-motivo.spec.ts
-        qa-l12-agenda-contatos.spec.ts
         qa-l12-tags-radar.spec.ts
         extensoes-recuperacao.spec.ts
         extensoes-portas-novas.spec.ts
@@ -1215,7 +1186,6 @@ jobs:
         followup-cartoes.spec.ts
         followup-modelos-de-clinica.spec.ts
         presenca-do-atendente.spec.ts
-        trunk-sip-config.spec.ts
         fotos-no-catalogo.spec.ts
         catalogo-busca-no-catalogo-inteiro.spec.ts
         relatorio-por-etiqueta.spec.ts
@@ -1359,10 +1329,7 @@ jobs:
       SPECS_PARTE_5: >-
         agencias-organizacoes.spec.ts
         extensoes-da-instalacao.spec.ts
-        admin-credencial-google.spec.ts
         admin-gestao-de-tenants.spec.ts
-        agenda-primeira-pintura-no-fuso.spec.ts
-        agenda-portao-de-hidratacao.spec.ts
         etapa-pela-conversa.spec.ts
         pausa-de-reentrada.spec.ts
         funil-arquivado-volta-pela-tela.spec.ts
@@ -1379,7 +1346,6 @@ jobs:
         i18n-espanhol-na-tela.spec.ts
         extensoes-declarativas.spec.ts
         marca-logo.spec.ts
-        aparencia-templates.spec.ts
         suporte-temporario.spec.ts
         olhar-telas-do-epico.spec.ts
         jev-decisoes-rapidas.spec.ts
@@ -1388,7 +1354,6 @@ jobs:
         jev-followup.spec.ts
         buffer-ssr-caixa-orfa.spec.ts
         contadores-do-menu.spec.ts
-        honorarios-instalar-e-pagar.spec.ts
         reenvio-pelo-celular.spec.ts
 
       # ─── PARTE 6 — nasceu em 2026-09-28, e o orçamento de 24 min a pediu ───
@@ -1469,8 +1434,6 @@ jobs:
       # dois contatos pelo service role e os apaga no fim; não depende de WAHA
       # nem de vizinha. PREVISÃO, não medida: ~1 min de caso.
       SPECS_PARTE_6: >-
-        agenda-google-meet.spec.ts
-        agenda-presenca-recuperacao.spec.ts
         app-no-celular.spec.ts
         cobranca-desligada.spec.ts
         cobranca-link-pelo-dono.spec.ts
@@ -1546,7 +1509,6 @@ jobs:
         inbox-mensagem-por-modelo.spec.ts
         navegacao.spec.ts
         prova-painel-provedores.spec.ts
-        comercial-no-celular.spec.ts
         propostas-de-campos-do-card.spec.ts
         aviso-pelo-numero-oficial.spec.ts
         molde-de-ia-empresas-novas.spec.ts
@@ -1626,7 +1588,56 @@ jobs:
       # em `cobranca-revendedor`, contra o dublê que assina os avisos de
       # verdade. Só esta prova que a Stripe real ainda responde o contrato da
       # versão fixada. Sem a chave, ela pula; o cabeçalho tem a receita.
+      # PipeMax (lib/distro/recursos-retirados.ts): Agenda, Prospecção e
+      # Telefonia não fazem parte desta distribuição — as telas e APIs
+      # respondem 410/redirecionam, então estas specs medem um produto que
+      # não existe aqui. Seguem no disco para o dia em que o recurso voltar.
+      # Também fora, por usarem um recurso retirado como VEÍCULO: qa-l12-agente-ia
+      # (capacidade de marcar horário), aba-e-cookie-divergentes (tela de agenda;
+      # a regra segue provada em tests/unit/aba-e-cookie-escrita-recusada.test.ts),
+      # agente-marca-consulta e admin-credencial-google (Agenda), aparencia-templates
+      # (Aparência por empresa saiu: identidade única) e comercial-no-celular
+      # (propostas e financeiro no mesmo percurso). honorarios-instalar-e-pagar
+      # lança no caixa do Financeiro, que saiu junto.
       FORA_DO_CI: >-
+        honorarios-instalar-e-pagar.spec.ts
+        qa-l12-agente-ia.spec.ts
+        aba-e-cookie-divergentes.spec.ts
+        agente-marca-consulta.spec.ts
+        admin-credencial-google.spec.ts
+        aparencia-templates.spec.ts
+        comercial-no-celular.spec.ts
+        agenda-busca-cliente-pelo-nome-do-perfil.spec.ts
+        agenda-caminho-ate-os-horarios.spec.ts
+        agenda-conectar-google.spec.ts
+        agenda-dia-desenhado-na-virada-do-mes.spec.ts
+        agenda-escopo-da-organizacao.spec.ts
+        agenda-google-meet.spec.ts
+        agenda-google-sync.spec.ts
+        agenda-google-volta-do-consentimento.spec.ts
+        agenda-google-volta-nao-desloga.spec.ts
+        agenda-grade-interativa.spec.ts
+        agenda-kit-visual.spec.ts
+        agenda-marcar-pela-tela.spec.ts
+        agenda-ocupacao-do-google-na-grade.spec.ts
+        agenda-ocupacao-do-google-no-historico.spec.ts
+        agenda-painel-cabe-na-tela.spec.ts
+        agenda-papel-de-leitura.spec.ts
+        agenda-portao-de-hidratacao.spec.ts
+        agenda-presenca-recuperacao.spec.ts
+        agenda-primeira-pintura-no-fuso.spec.ts
+        agenda-remarcar-e-cancelar.spec.ts
+        agenda-servicos.spec.ts
+        agenda-tela-do-produto.spec.ts
+        agenda-tipos-de-agendamento.spec.ts
+        agenda-ver-na-agenda.spec.ts
+        cliente-pela-agenda.spec.ts
+        prospeccao-auditoria-do-site.spec.ts
+        prospeccao-por-planilha.spec.ts
+        qa-l12-agenda-contatos.spec.ts
+        trunk-sip-config.spec.ts
+        voz-desligada-por-padrao.spec.ts
+        voz-primeiro-pareamento.spec.ts
         cadastro-sem-confirmacao-de-email.spec.ts
         aviso-de-caso-chega-no-whatsapp.spec.ts
         jev-chave-real.spec.ts
@@ -1785,7 +1796,7 @@ jobs:
           # isso em 01/09/2026 (o digest do `latest` virou 2026.8.2 enquanto o
           # pin segue em 2026.7.2). Medido no run 35095923107: com `:latest` o
           # contêiner NÃO sobe.
-          WAHA_IMAGE: devlikeapro/waha:latest-2026.7.2
+          WAHA_IMAGE: devlikeapro/waha:latest-2026.11.1
           REDIS_IMAGE: redis:7-alpine
           # O MESMO digest do compose: `:latest` é tag móvel. Medido em
           # 2026-09-16 com `docker buildx imagetools inspect`: o `:latest` de

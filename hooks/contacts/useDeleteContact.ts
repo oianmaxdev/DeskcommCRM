@@ -6,6 +6,7 @@ import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { toast } from "sonner";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { idiomaAtual } from "@/lib/i18n/IdiomaProvider";
+import { recursoRetirado } from "@/lib/distro/recursos-retirados";
 
 /**
  * A pré-checagem do handler põe `{ vinculos, por_tabela }` em `error.details`
@@ -55,7 +56,7 @@ function fraseDosNegocios(details: Record<string, unknown> | undefined, t: (text
 
 /** Para onde a pessoa vai resolver o que barrou: a Agenda, se houver compromisso; senão o funil. */
 export function destinoDoBloqueio(details: Record<string, unknown> | undefined): { href: string; rotulo: string } {
-  return contagem(details, "calendar_appointments") > 0
+  return contagem(details, "calendar_appointments") > 0 && !recursoRetirado("agenda")
     ? { href: "/app/agenda", rotulo: "Abrir Agenda" }
     : { href: "/app/crm", rotulo: "Ver oportunidades" };
 }

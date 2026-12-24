@@ -32,6 +32,7 @@ import {
 } from "@/lib/followup/gap-de-retorno";
 import { MAX_PAUSA_DE_REENTRADA_MINUTES } from "@/lib/followup/pausa-de-reentrada";
 import { normalizarTag } from "@/lib/contacts/tag-normalizada";
+import { recursoRetirado } from "@/lib/distro/recursos-retirados";
 
 /**
  * Controle de `trigger_config` do pointer (Task 8.5) — como o fluxo começa.
@@ -514,7 +515,7 @@ export function TriggerConfigControl({ flowId, triggerConfig }: Props) {
                 <SelectItem value="manual">{t(KIND_LABEL.manual)}</SelectItem>
                 <SelectItem value="silence">{t(KIND_LABEL.silence)}</SelectItem>
                 <SelectItem value="stage_change">{t(KIND_LABEL.stage_change)}</SelectItem>
-                <SelectItem value="appointment_no_show">{t(KIND_LABEL.appointment_no_show)}</SelectItem>
+                {(!recursoRetirado("agenda") || saved.kind === "appointment_no_show") && <SelectItem value="appointment_no_show">{t(KIND_LABEL.appointment_no_show)}</SelectItem>}
                 <SelectItem value="case_opened">{t(KIND_LABEL.case_opened)}</SelectItem>
                 <SelectItem value="inbound_after_silence">{t(KIND_LABEL.inbound_after_silence)}</SelectItem>
                 <SelectItem value="lead_created">{t(KIND_LABEL.lead_created)}</SelectItem>

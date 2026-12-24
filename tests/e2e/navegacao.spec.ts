@@ -15,6 +15,7 @@ import { test, expect, type Page } from "./helpers/test";
 
 import { lerCreds, loginComoAdmin, loginComoDono } from "./helpers/login-admin";
 import { afirmarAdminDeTenantPuro, afirmarDonoDoServidor } from "./utils/precondicao";
+import { recursoRetirado } from "../../lib/distro/recursos-retirados";
 
 let creds = lerCreds();
 const EVIDENCE = path.join(process.cwd(), ".superpowers", "evidence");
@@ -295,6 +296,8 @@ test.describe("navegação agrupada", () => {
   test("a equipe carregada no Inbox continua legível em Financeiro e Faturamento sem recarregar", async ({
     page,
   }) => {
+    // PipeMax: Financeiro e Faturamento retirados desta distribuição.
+    test.skip(recursoRetirado("financeiro"), "Financeiro retirado (lib/distro/recursos-retirados.ts)");
     await page.setViewportSize({ width: 1280, height: 900 });
     // Comissão só existe com o módulo instalado. Usa a porta canônica do dono,
     // como a spec de Honorários; instalar no banco efêmero não se desfaz.

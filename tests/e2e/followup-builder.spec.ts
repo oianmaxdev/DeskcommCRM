@@ -17,6 +17,7 @@ import { zoomAte } from "./utils/canvas-do-fluxo";
 
 import { afirmarAdminDeTenantPuro } from "./utils/precondicao";
 import { generateTotp, msUntilNextTotpWindow } from "./utils/totp";
+import { recursoRetirado } from "../../lib/distro/recursos-retirados";
 
 const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
 // test-results/ é limpo pelo outputDir do Playwright a cada run — preserva a
@@ -1085,7 +1086,8 @@ test.describe("followup flow builder — controle de gatilho na PublishBar (Task
         "Cliente voltou",
         "Lead criado",
         "Automação (Webhooks)",
-      ];
+        // PipeMax: sem Agenda, a falta confirmada não é oferecida em fluxo novo.
+      ].filter((n) => !(recursoRetirado("agenda") && n === "Falta confirmada pela equipe"));
       for (const nome of OFERECIDOS) {
         await expect(page.getByRole("option", { name: nome, exact: true })).toBeVisible();
       }

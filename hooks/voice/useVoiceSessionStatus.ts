@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { apiClient } from "@/lib/api/client";
+import { recursoRetirado } from "@/lib/distro/recursos-retirados";
 
 interface VoiceSessionStatus {
   configured: boolean;
@@ -16,6 +17,8 @@ export function useVoiceSessionStatus() {
   return useQuery({
     queryKey: ["voice", "session-status"],
     queryFn: () => apiClient.get<{ data: VoiceSessionStatus }>("/api/v1/voice/sessions/status"),
+    // PipeMax: Telefonia retirada (lib/distro/recursos-retirados.ts).
+    enabled: !recursoRetirado("telefonia"),
     // Feature opt-in: não vale a pena refetch agressivo, e um erro (feature
     // desligada em algum ambiente) não pode virar spinner infinito na tela do
     // contato — cai no fallback de "não mostrar o botão" via `select` abaixo.

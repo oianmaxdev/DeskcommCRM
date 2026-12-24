@@ -45,15 +45,18 @@ const opcoes = (p: Partial<OpcoesDoPdf> = {}): OpcoesDoPdf => ({
   rotuloDoCriterio: (id) => (id === "investigou_necessidade" ? "Entendeu a necessidade do cliente" : id), geradoEm: new Date("2026-11-17T12:00:00Z"), ...p,
 });
 
-async function leitura(pdf: Buffer): Promise<{ paginas: number; texto: string }> {
+async function leitura(pdf: Buffer): Promise<{ paginas: number; texto: string; textosPorPagina: string[] }> {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const doc = await getDocument({ data: new Uint8Array(pdf), useSystemFonts: true }).promise;
   let texto = "";
+  const textosPorPagina: string[] = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const c = await (await doc.getPage(i)).getTextContent();
-    texto += c.items.map((x) => ("str" in x ? x.str : "")).join(" ") + "\n";
+    const textoDaPagina = c.items.map((x) => ("str" in x ? x.str : "")).join(" ");
+    textosPorPagina.push(textoDaPagina);
+    texto += textoDaPagina + "\n";
   }
-  return { paginas: doc.numPages, texto: texto.replace(/\s+/g, " ") };
+  return { paginas: doc.numPages, texto: texto.replace(/\s+/g, " "), textosPorPagina };
 }
 
 describe("PDF do diagnóstico", () => {
@@ -112,6 +115,36 @@ describe("PDF do diagnóstico", () => {
     completo.diagnosis.completo = true;
     expect((await leitura(await renderizaDiagnosticoEmPdf(completo, opcoes()))).texto).not.toContain("Análise consultiva incompleta");
   }, 60_000);
+
+  it("aplica a marca da instalação sem mudar paginação ou quebras por página", async () => {
+    const original = await renderizaDiagnosticoEmPdf(relatorio(5), opcoes());
+    const comMarca = await renderizaDiagnosticoEmPdf(relatorio(5), opcoes({ marca: { nome: "Marca da agência", accent: "#763b19", logo: null } }));
+    const a = await leitura(original);
+    const b = await leitura(comMarca);
+    expect(b.paginas).toBe(a.paginas);
+    const normalizar = (v: string) => v.replaceAll("Marca da agência", "").replace(/\s+/g, " ").trim();
+    expect(b.textosPorPagina.map(normalizar)).toEqual(a.textosPorPagina.map(normalizar));
+    expect(b.texto).toContain("Marca da agência");
+    expect(b.texto.replaceAll("Marca da agência", "").replace(/\s+/g, " ").trim()).toBe(a.texto.trim());
+  }, 60_000);
+
+  it("com logo em bytes a paginação também não muda, e o nome sai do texto", async () => {
+    // PNG 1×1 transparente — o conteúdo não importa, só que o PDF o embuta.
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+    const original = await leitura(await renderizaDiagnosticoEmPdf(relatorio(5), opcoes()));
+    const b = await leitura(await renderizaDiagnosticoEmPdf(relatorio(5), opcoes({ marca: { nome: "Marca da agência", accent: "#f97316", logo: { data: png, format: "png", proporcao: 1 } } })));
+    expect(b.paginas).toBe(original.paginas);
+    expect(b.textosPorPagina.map((v) => v.replace(/\s+/g, " ").trim())).toEqual(original.textosPorPagina.map((v) => v.replace(/\s+/g, " ").trim()));
+  }, 60_000);
+
+  it("cor da marca como texto respeita o piso de contraste sem trocar de tom", async () => {
+    const { corDeTextoDaMarca } = await import("./relatorio-pdf");
+    const { razaoDeContraste } = await import("@/lib/branding/contraste");
+    const laranja = corDeTextoDaMarca("#f97316");
+    expect(razaoDeContraste(laranja, "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(laranja).not.toBe("#f97316");
+    expect(corDeTextoDaMarca("#2f5d50")).toBe("#2f5d50");
+  });
 
   it("emoji e seta não viram lixo no texto", () => {
     expect(textoParaPdf("Oi 😍  Qualificação → Proposta…")).toBe("Oi Qualificação -> Proposta...");

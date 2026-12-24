@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useRealtimeChannel } from "@/hooks/realtime/useRealtimeChannel";
 import { randomId } from "@/lib/random-id";
 import { float32ToInt16LE, int16LEToFloat32 } from "@/lib/wacalls/pcm";
+import { recursoRetirado } from "@/lib/distro/recursos-retirados";
 
 export type VoiceCallStatus = "starting" | "ringing" | "connected" | "ended";
 
@@ -251,7 +252,8 @@ export function useVoiceCallSession(remoteAudioRef: RefObject<HTMLAudioElement |
    * telefone não precisa de painel de chamada, e um banner tocando para quem o
    * botão "Atender" vai recusar com 403 é uma promessa falsa.
    */
-  const podeLigar = usePermission("voice.call");
+  // PipeMax: Telefonia retirada (lib/distro/recursos-retirados.ts) — sem sonda nem assinatura.
+  const podeLigar = usePermission("voice.call") && !recursoRetirado("telefonia");
   const orgId = podeLigar ? activeOrg?.orgId : undefined;
 
   const [call, setCall] = useState<VoiceCallRow | null>(null);

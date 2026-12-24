@@ -58,6 +58,7 @@ import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
 import { useEnderecoDaResposta } from "@/hooks/inbox/useEnderecoDaResposta";
 import { rotuloDoCanalDaConversa } from "@/lib/channels/estado";
+import { recursoRetirado } from "@/lib/distro/recursos-retirados";
 
 interface Props {
   conversation: ConversationWithContact;
@@ -229,7 +230,9 @@ export function ConversationHeader({
     (user.is_platform_admin && !user.support) ||
     (activeOrg != null && ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager);
   // Reservar exige papel de atendente (o mesmo gate da rota); grupo não é pessoa.
+  // PipeMax: Agenda retirada (lib/distro/recursos-retirados.ts) — sem reserva pela conversa.
   const podeReservar =
+    !recursoRetirado("agenda") &&
     !conversation.is_group && !!c?.id && activeOrg != null && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent;
   /**
    * EXPORTAR CONVERSA (#1982, F1) — o MESMO gate da rota, e nada além dele.

@@ -99,16 +99,23 @@ describe("porta fora do plano: menu e acesso direto", () => {
     expect(searchable(false, "admin", undefined, undefined, ["fora_do_plano:disparos"] as never).map((d) => d.href)).not.toContain("/app/campaigns");
   }, 60_000); // montar o registro de navegação inteiro passa de 15s sob carga
 
-  it("o layout de /app gera as marcas e o de /app/campaigns troca a tela pelo aviso", () => {
+  it("o layout de /app gera as marcas e toda tela de funcionalidade troca a tela pelo aviso", () => {
     const app = ler("app/app/layout.tsx");
     expect(app).toContain("modulosDesligadosDoCliente(admin, activeOrg.orgId)");
     expect(app).toContain("marcasForaDoPlano(foraDoPlano)");
     expect(ler("lib/navigation/interface.ts")).toContain("!portaForaDoPlano(d.href, capacidades)");
     // o hub do CRM lê capacidades por conta própria, sem passar pelo layout
     expect(ler("app/app/crm/page.tsx")).toContain("marcasForaDoPlano(");
-    const camp = ler("app/app/campaigns/layout.tsx");
-    expect(camp).toContain('desligados?.has("pipemax_disparos")');
-    expect(camp).toContain('<ForaDoPlano funcionalidade="disparos" />');
+    // toda tela de funcionalidade tem o portão no layout, com a funcionalidade certa
+    for (const f of FUNCIONALIDADES_POR_CLIENTE) {
+      for (const pagina of f.paginas) {
+        const layout = ler(`app${pagina}/layout.tsx`);
+        expect(layout, pagina).toContain(`<PortaoDoPlano funcionalidade="${f.id}">`);
+      }
+    }
+    const portao = ler("components/distro/PortaoDoPlano.tsx");
+    expect(portao).toContain("desligados?.has(modulo)");
+    expect(portao).toContain("<ForaDoPlano funcionalidade={funcionalidade} />");
   });
 });
 
